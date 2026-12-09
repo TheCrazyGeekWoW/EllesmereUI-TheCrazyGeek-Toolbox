@@ -15,4 +15,5 @@ Core\Compatibility.lua
 Core\ModuleManager.lua
 Modules\HealthPourcent\Module.lua
 Modules\AdvancedWorldMap\Module.lua
+Modules\WarModeStatus\Module.lua
 Integration\EllesmereUI.lua

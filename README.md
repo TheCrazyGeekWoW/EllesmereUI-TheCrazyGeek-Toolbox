@@ -20,7 +20,7 @@ Aucun autre module ne fait partie de la roadmap.
 | --- | --- | --- |
 | Health Pourcent | Implémenté et validé en jeu | Activé |
 | Advanced World Map | Implémenté et validé en jeu | Désactivé |
-| War Mode Status | À développer | — |
+| War Mode Status | Implémenté, à valider en jeu | Activé |
 | Collection Tracker | À développer | — |
 | Mount & Pet Photo Studio | À développer | — |
 
@@ -33,6 +33,10 @@ Affiche le pourcentage de vie de la cible dans une fenêtre séparée. Elle ne m
 Fournit un skin autonome de la carte Blizzard : panneau sombre, accents cyan et style visuel pour la navigation et les panneaux de quêtes. Les interactions natives de la carte sont conservées. Le module est désactivé par défaut pour éviter le chevauchement avec le skin World Map d’EllesmereUI Blizzard Skins+.
 
 Avant de l’activer, désactivez le skin World Map d’EllesmereUI Blizzard Skins+ si celui-ci est utilisé. Le module peut ensuite être activé avec `/eutgt on AdvancedWorldMap` et désactivé avec `/eutgt off AdvancedWorldMap`.
+
+### War Mode Status
+
+Affiche dans une fenêtre séparée si le mode Guerre est actif, souhaité mais indisponible dans la zone, désactivé ou indisponible sur le personnage. Le survol donne le détail de l’état, des restrictions de zone et du bonus éventuel. Un clic ouvre les options JcJ Blizzard ; la fenêtre se déplace avec **Maj + glisser** et mémorise sa position. Le module n’appelle pas directement l’API de bascule protégée. Il est activé par défaut ; sa validation en jeu reste à faire.
 
 ## Architecture
 
