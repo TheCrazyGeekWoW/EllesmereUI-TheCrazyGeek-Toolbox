@@ -1,76 +1,76 @@
 # EllesmereUI TheCrazyGeek Toolbox
 
-Addon indépendant pour World of Warcraft Retail, développé par TheCrazyGeek. L’intégration à EllesmereUI est optionnelle : le cœur et les modules ne doivent pas en dépendre, et aucun fichier original d’EllesmereUI n’est modifié.
+An independent World of Warcraft Retail addon by TheCrazyGeek. EllesmereUI integration is optional: the core and modules do not depend on EllesmereUI, and no original EllesmereUI files are modified.
 
-## Roadmap officielle
+## Official roadmap
 
-La roadmap validée comporte exactement ces cinq modules :
+The approved roadmap contains exactly these five modules:
 
-1. **Health Pourcent** — priorité initiale.
-2. **Advanced World Map** — adaptation de la fonctionnalité correspondante d’ElvUI à EllesmereUI.
-3. **War Mode Status** — affichage et interaction avec l’état du mode Guerre.
-4. **Collection Tracker** — compteurs de montures, mascottes et jouets collectés.
-5. **Mount & Pet Photo Studio** — studio photo du personnage avec monture ou mascotte, ou sans compagnon, avec informations et hauts-faits facultatifs.
+1. **Health Pourcent** — initial priority.
+2. **Advanced World Map** — adaptation of ElvUI's corresponding feature for EllesmereUI.
+3. **War Mode Status** — display and interaction with War Mode state.
+4. **Collection Tracker** — counters for collected mounts, pets, and toys.
+5. **Mount & Pet Photo Studio** — a character photo studio with a mount or pet, or without a companion, with optional information and achievement displays.
 
-Aucun autre module ne fait partie de la roadmap.
+No other modules are part of the roadmap.
 
-## État des modules
+## Module status
 
-| Module | État | Activation initiale |
+| Module | Status | Enabled by default |
 | --- | --- | --- |
-| Health Pourcent | Implémenté et validé en jeu | Activé |
-| Advanced World Map | Implémenté et validé en jeu | Désactivé |
-| War Mode Status | Implémenté, à valider en jeu | Activé |
-| Collection Tracker | À développer | — |
-| Mount & Pet Photo Studio | À développer | — |
+| Health Pourcent | Implemented and validated in game | Yes |
+| Advanced World Map | Implemented and validated in game | No |
+| War Mode Status | Implemented, pending in-game validation | Yes |
+| Collection Tracker | Planned | — |
+| Mount & Pet Photo Studio | Planned | — |
 
 ### Health Pourcent
 
-Affiche le pourcentage de vie de la cible dans une fenêtre séparée. Elle ne modifie pas les textes des cadres Blizzard ou EllesmereUI. La fenêtre se déplace avec **Maj + glisser** et sa position est sauvegardée.
+Displays the target's health percentage in a separate window. It does not change text on Blizzard or EllesmereUI unit frames. Hold **Shift and drag** to move the window; its position is saved.
 
 ### Advanced World Map
 
-Fournit un skin autonome de la carte Blizzard : panneau sombre, accents cyan et style visuel pour la navigation et les panneaux de quêtes. Les interactions natives de la carte sont conservées. Le module est désactivé par défaut pour éviter le chevauchement avec le skin World Map d’EllesmereUI Blizzard Skins+.
+Provides a standalone skin for the Blizzard map, with a dark panel, cyan accents, and visual styling for navigation and quest panels. Native map interactions are preserved. The module is disabled by default to avoid overlapping with the World Map skin in EllesmereUI Blizzard Skins+.
 
-Avant de l’activer, désactivez le skin World Map d’EllesmereUI Blizzard Skins+ si celui-ci est utilisé. Le module peut ensuite être activé avec `/eutgt on AdvancedWorldMap` et désactivé avec `/eutgt off AdvancedWorldMap`.
+Before enabling it, disable the EllesmereUI Blizzard Skins+ World Map skin if it is in use. Then enable the module with `/eutgt on AdvancedWorldMap` and disable it with `/eutgt off AdvancedWorldMap`.
 
 ### War Mode Status
 
-Affiche dans une fenêtre séparée si le mode Guerre est actif, souhaité mais indisponible dans la zone, désactivé ou indisponible sur le personnage. Le survol donne le détail de l’état, des restrictions de zone et du bonus éventuel. Un clic demande directement la bascule avec l’API Blizzard si `CanToggleWarMode` l’autorise ; en cas de refus, l’addon l’indique dans le chat. La fenêtre se déplace avec **Maj + glisser** et mémorise sa position. Il est activé par défaut ; le comportement de la bascule directe reste à confirmer en jeu.
+Displays whether War Mode is active, desired but unavailable in the current area, off, or unavailable for the character. Hover for details about its state, area restrictions, and any reward bonus. A click requests a toggle through the Blizzard API when `CanToggleWarMode` allows it; if the request is refused, the addon reports that in chat. Hold **Shift and drag** to move the window; its position is saved. The module is enabled by default. Direct toggling is still pending in-game validation.
 
 ## Architecture
 
-- `Core/` : initialisation, paramètres sauvegardés, compatibilité Retail et gestionnaire de modules.
-- `Modules/<ModuleName>/` : code isolé de chaque module et ses valeurs par défaut.
-- `Integration/` : intégrations facultatives à EllesmereUI.
-- `Locales/` : textes enUS par défaut et traductions frFR.
-- `Media/` : ressources visuelles, dont l’icône de l’addon.
-- `Tools/Deploy-ToRetail.ps1` : copie locale contrôlée vers le dossier de test Retail.
+- `Core/`: initialization, saved settings, Retail compatibility, and the module manager.
+- `Modules/<ModuleName>/`: isolated code and defaults for each module.
+- `Integration/`: optional EllesmereUI integrations.
+- `Locales/`: default enUS text and frFR translations.
+- `Media/`: visual assets, including the addon icon.
+- `Tools/Deploy-ToRetail.ps1`: controlled local copy to the Retail test folder.
 
-Chaque module conserve ses propres paramètres sous `EUTGTDB.modules`. L’addon reste utilisable sans EllesmereUI ; si l’interface est présente, le Toolbox peut ajouter une page de réglages et appliquer son skin aux fenêtres qui lui appartiennent.
+Each module stores its own settings under `EUTGTDB.modules`. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox can add a settings page and skin its own windows.
 
-## Commandes en jeu
+## In-game commands
 
-- `/eutgt list` — affiche l’état des modules.
-- `/eutgt on <ModuleName>` — active un module.
-- `/eutgt off <ModuleName>` — désactive un module.
+- `/eutgt list` — lists module states.
+- `/eutgt on <ModuleName>` — enables a module.
+- `/eutgt off <ModuleName>` — disables a module.
 
-Les noms de modules sont sensibles à la casse. Exemple : `/eutgt on HealthPourcent`.
+Module names are case-sensitive. Example: `/eutgt on HealthPourcent`.
 
-## Déploiement local
+## Local deployment
 
-Depuis la racine du dépôt, dans PowerShell :
+From the repository root in PowerShell:
 
 ```powershell
 .\Tools\Deploy-ToRetail.ps1 -WhatIf
 .\Tools\Deploy-ToRetail.ps1
 ```
 
-Le script copie le `.toc` et les dossiers runtime (`Core`, `Integration`, `Locales`, `Media`, `Modules`) vers le dossier de test configuré dans le script. Il ne supprime pas les fichiers de destination. Fermez puis relancez WoW pour charger un nouveau manifeste ou de nouveaux fichiers.
+The script copies the `.toc` file and runtime folders (`Core`, `Integration`, `Locales`, `Media`, `Modules`) to the test folder configured in the script. It does not delete destination files. Restart WoW to load a new manifest or new files.
 
-## Développement
+## Development
 
-- Cible : WoW Retail, interface `120107` dans le `.toc` au moment de la dernière mise à jour.
-- Langage : Lua 5.1.
-- Annotations WoW : extension VS Code WoW API de Ketho, configurée dans `.vscode/settings.json`.
-- Après chaque changement, correctif ou nouvelle fonctionnalité, mettre ce README à jour avec son comportement et son état de validation.
+- Target: WoW Retail; the `.toc` used interface version `120107` at the last update.
+- Language: Lua 5.1.
+- WoW annotations: Ketho's WoW API extension for VS Code, configured in `.vscode/settings.json`.
+- Update this README after every change, fix, or new feature to document its behavior and validation status.
