@@ -12,6 +12,7 @@ local module = {
 local requested = false
 local skinState
 local resizeGrip
+local resizeDrag
 local visualCache = setmetatable({}, { __mode = "k" })
 local eventFrame = CreateFrame("Frame")
 
@@ -23,25 +24,58 @@ local function SaveMapSize(map)
     local settings = ns:GetModuleSettings("AdvancedWorldMap")
     if type(settings.size) ~= "table" then settings.size = {} end
     settings.size.width, settings.size.height = map:GetSize()
-    map._eutgtSizeApplied = true
+end
+
+local function NormalizeMapForSizing(map)
+    if map.IsMaximized and map:IsMaximized() then
+        local maximizeFrame = map.MaximizeMinimizeFrame
+        if maximizeFrame and type(maximizeFrame.Minimize) == "function" then
+            pcall(maximizeFrame.Minimize, maximizeFrame)
+        elseif type(map.Minimize) == "function" then
+            pcall(map.Minimize, map)
+        end
+    end
+
+    local uiScale = UIParent:GetEffectiveScale()
+    local ratio = map:GetEffectiveScale() / uiScale
+    local left = map:GetLeft()
+    local top = map:GetTop()
+    if left and top then
+        left, top = left * ratio, top * ratio
+    else
+        left = (UIParent:GetWidth() - map:GetWidth()) * 0.5
+        top = (UIParent:GetHeight() + map:GetHeight()) * 0.5
+    end
+    map:ClearAllPoints()
+    map:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left, -top)
+    return left, top
+end
+
+local function ApplyMapSize(map, width, height, left, top)
+    if IsInCombat() or not (map and map.SetSize) then return false end
+    width = math.max(480, math.min(1800, math.floor((tonumber(width) or map:GetWidth()) + 0.5)))
+    height = math.max(320, math.min(1200, math.floor((tonumber(height) or map:GetHeight()) + 0.5)))
+    if left == nil or top == nil then
+        left, top = NormalizeMapForSizing(map)
+    else
+        map:ClearAllPoints()
+        map:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left, -top)
+    end
+    local success = pcall(map.SetSize, map, width, height)
+    return success, left, top
 end
 
 local function ApplySavedMapSize(map)
     if IsInCombat() then return end
     local size = ns:GetModuleSettings("AdvancedWorldMap").size
-    if type(size) ~= "table" or not size.width or not size.height or map._eutgtSizeApplied then
-        return
-    end
-    if pcall(map.SetSize, map, size.width, size.height) then
-        map._eutgtSizeApplied = true
-        if type(map.OnFrameSizeChanged) == "function" then
-            pcall(map.OnFrameSizeChanged, map)
-        end
+    if type(size) ~= "table" or not size.width or not size.height then return end
+    if ApplyMapSize(map, size.width, size.height) and type(map.OnFrameSizeChanged) == "function" then
+        pcall(map.OnFrameSizeChanged, map)
     end
 end
 
 local function EnsureResizeGrip(map)
-    if not (map and map.SetSize and map.StartSizing) then
+    if not (map and map.SetSize and map.ClearAllPoints and map.SetPoint) then
         return
     end
     if not resizeGrip then
@@ -72,22 +106,45 @@ local function EnsureResizeGrip(map)
         resizeGrip:SetScript("OnLeave", function() GameTooltip:Hide() end)
         resizeGrip:SetScript("OnDragStart", function()
             if requested and not IsInCombat() then
-                pcall(map.StartSizing, map, "BOTTOMRIGHT")
+                local uiScale = UIParent:GetEffectiveScale()
+                local left, top = NormalizeMapForSizing(map)
+                resizeDrag = {
+                    cursorX = select(1, GetCursorPosition()) / uiScale,
+                    cursorY = select(2, GetCursorPosition()) / uiScale,
+                    width = map:GetWidth(),
+                    height = map:GetHeight(),
+                    left = left,
+                    top = top,
+                }
+                resizeGrip:SetScript("OnUpdate", function()
+                    if not resizeDrag or IsInCombat() then return end
+                    local cursorX, cursorY = GetCursorPosition()
+                    local drag = resizeDrag
+                    local width = drag.width + cursorX / uiScale - drag.cursorX
+                    local height = drag.height + drag.cursorY - cursorY / uiScale
+                    ApplyMapSize(map, width, height, drag.left, drag.top)
+                end)
             end
         end)
         resizeGrip:SetScript("OnDragStop", function()
-            if map.StopMovingOrSizing then pcall(map.StopMovingOrSizing, map) end
+            resizeDrag = nil
+            resizeGrip:SetScript("OnUpdate", nil)
             SaveMapSize(map)
             if type(map.OnFrameSizeChanged) == "function" then
                 pcall(map.OnFrameSizeChanged, map)
             end
         end)
+        map:HookScript("OnShow", function()
+            if not requested then return end
+            C_Timer.After(0.15, function()
+                if requested and map:IsShown() then ApplySavedMapSize(map) end
+            end)
+        end)
     end
 
     if requested and not IsInCombat() then
-        if map.SetResizable then pcall(map.SetResizable, map, true) end
         if map.SetMovable then pcall(map.SetMovable, map, true) end
-        if map.SetResizeBounds then pcall(map.SetResizeBounds, map, 480, 320, 1800, 1200) end
+        if map.SetClampedToScreen then pcall(map.SetClampedToScreen, map, true) end
         ApplySavedMapSize(map)
         resizeGrip:Show()
     else
@@ -104,9 +161,8 @@ function module:SetMapSize(width, height)
     height = math.max(320, math.min(1200, math.floor((tonumber(height) or settings.size.height or (map and map:GetHeight()) or 700) + 0.5)))
     settings.size.width, settings.size.height = width, height
     if not map or not map.SetSize then return true end
-    local success = pcall(map.SetSize, map, width, height)
+    local success = ApplyMapSize(map, width, height)
     if not success then return false end
-    SaveMapSize(map)
     if type(map.OnFrameSizeChanged) == "function" then
         pcall(map.OnFrameSizeChanged, map)
     end
