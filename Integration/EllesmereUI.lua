@@ -13,7 +13,7 @@ EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
         {
             key = "Modules",
             title = "Modules",
-            description = "Configure toolbox modules.",
+            description = "Configure toolbox modules. Disable any other World Map skin before enabling Advanced World Map.",
             pages = { "General" },
             buildPage = function(pageName, parent, yOffset)
                 local y = yOffset
