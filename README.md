@@ -30,7 +30,7 @@ Displays the target's health percentage in a compact 72 × 36 pixel window, size
 
 ### Advanced World Map
 
-Provides a standalone skin for the Blizzard map, with a dark panel, cyan accents, and visual styling for navigation and quest panels. Native map interactions are preserved. Drag the lower-right corner to resize the map; the chosen dimensions are saved. The module is disabled by default to avoid overlapping with the World Map skin in EllesmereUI Blizzard Skins+.
+Provides a standalone skin for the Blizzard map, with a dark panel, cyan accents, and visual styling for navigation and quest panels. Native map interactions are preserved. Resize the map by dragging the visible lower-right corner handle or with the width and height sliders on the Advanced World Map settings page; chosen dimensions are saved. The module is disabled by default to avoid overlapping with the World Map skin in EllesmereUI Blizzard Skins+.
 
 Before enabling it, disable the EllesmereUI Blizzard Skins+ World Map skin if it is in use. Then enable the module with `/eutgt on AdvancedWorldMap` and disable it with `/eutgt off AdvancedWorldMap`.
 

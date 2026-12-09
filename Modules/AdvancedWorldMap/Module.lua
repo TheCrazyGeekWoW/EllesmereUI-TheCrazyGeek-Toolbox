@@ -23,6 +23,7 @@ local function SaveMapSize(map)
     local settings = ns:GetModuleSettings("AdvancedWorldMap")
     if type(settings.size) ~= "table" then settings.size = {} end
     settings.size.width, settings.size.height = map:GetSize()
+    map._eutgtSizeApplied = true
 end
 
 local function ApplySavedMapSize(map)
@@ -40,24 +41,31 @@ local function ApplySavedMapSize(map)
 end
 
 local function EnsureResizeGrip(map)
-    if not (map and map.SetResizable and map.SetResizeBounds and map.StartSizing) then
+    if not (map and map.SetSize and map.StartSizing) then
         return
     end
     if not resizeGrip then
         resizeGrip = CreateFrame("Button", nil, map)
-        resizeGrip:SetSize(18, 18)
+        resizeGrip:SetSize(28, 28)
         resizeGrip:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", -3, 3)
-        resizeGrip:SetFrameLevel(map:GetFrameLevel() + 20)
+        resizeGrip:SetFrameLevel(map:GetFrameLevel() + 50)
         resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
         resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+        resizeGrip:SetAlpha(1)
         resizeGrip:RegisterForDrag("LeftButton")
+        resizeGrip:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+            GameTooltip:SetText(ns.locale.WORLD_MAP_RESIZE_HINT)
+            GameTooltip:Show()
+        end)
+        resizeGrip:SetScript("OnLeave", function() GameTooltip:Hide() end)
         resizeGrip:SetScript("OnDragStart", function()
             if requested and not IsInCombat() then
                 pcall(map.StartSizing, map, "BOTTOMRIGHT")
             end
         end)
         resizeGrip:SetScript("OnDragStop", function()
-            pcall(map.StopMovingOrSizing, map)
+            if map.StopMovingOrSizing then pcall(map.StopMovingOrSizing, map) end
             SaveMapSize(map)
             if type(map.OnFrameSizeChanged) == "function" then
                 pcall(map.OnFrameSizeChanged, map)
@@ -66,14 +74,32 @@ local function EnsureResizeGrip(map)
     end
 
     if requested and not IsInCombat() then
-        pcall(map.SetResizable, map, true)
-        pcall(map.SetMovable, map, true)
-        pcall(map.SetResizeBounds, map, 480, 320, 1800, 1200)
+        if map.SetResizable then pcall(map.SetResizable, map, true) end
+        if map.SetMovable then pcall(map.SetMovable, map, true) end
+        if map.SetResizeBounds then pcall(map.SetResizeBounds, map, 480, 320, 1800, 1200) end
         ApplySavedMapSize(map)
         resizeGrip:Show()
     else
         resizeGrip:Hide()
     end
+end
+
+function module:SetMapSize(width, height)
+    local map = _G.WorldMapFrame
+    if IsInCombat() then return false end
+    local settings = ns:GetModuleSettings("AdvancedWorldMap")
+    if type(settings.size) ~= "table" then settings.size = {} end
+    width = math.max(480, math.min(1800, math.floor((tonumber(width) or settings.size.width or (map and map:GetWidth()) or 1000) + 0.5)))
+    height = math.max(320, math.min(1200, math.floor((tonumber(height) or settings.size.height or (map and map:GetHeight()) or 700) + 0.5)))
+    settings.size.width, settings.size.height = width, height
+    if not map or not map.SetSize then return true end
+    local success = pcall(map.SetSize, map, width, height)
+    if not success then return false end
+    SaveMapSize(map)
+    if type(map.OnFrameSizeChanged) == "function" then
+        pcall(map.OnFrameSizeChanged, map)
+    end
+    return true
 end
 
 local function SaveAndFadeTextures(frame, state)

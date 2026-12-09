@@ -102,6 +102,29 @@ local function BuildAdvancedWorldMap(_, parent, yOffset)
     y = y - height
     _, height = W:SectionHeader(parent, ns.locale.WORLD_MAP_RESIZE_HINT, y)
     y = y - height
+
+    local settings = function() return ns:GetModuleSettings("AdvancedWorldMap").size end
+    _, height = W:Slider(parent, ns.locale.WORLD_MAP_WIDTH, y, 480, 1800, 10,
+        function()
+            local size = settings()
+            return size.width or (_G.WorldMapFrame and _G.WorldMapFrame:GetWidth()) or 1000
+        end,
+        function(value)
+            local size = settings()
+            map:SetMapSize(value, size.height or (_G.WorldMapFrame and _G.WorldMapFrame:GetHeight()) or 700)
+        end)
+    y = y - height
+
+    _, height = W:Slider(parent, ns.locale.WORLD_MAP_HEIGHT, y, 320, 1200, 10,
+        function()
+            local size = settings()
+            return size.height or (_G.WorldMapFrame and _G.WorldMapFrame:GetHeight()) or 700
+        end,
+        function(value)
+            local size = settings()
+            map:SetMapSize(size.width or (_G.WorldMapFrame and _G.WorldMapFrame:GetWidth()) or 1000, value)
+        end)
+    y = y - height
     return math.abs(y)
 end
 
