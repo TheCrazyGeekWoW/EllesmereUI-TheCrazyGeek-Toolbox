@@ -51,6 +51,8 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 
 Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox can add a settings page; its original files are never modified.
 
+In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. Its pages separate the general module switches from Health Pourcent, Advanced World Map, and Warmode settings.
+
 ## In-game commands
 
 - `/eutgt list` — lists module states.

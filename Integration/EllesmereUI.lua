@@ -7,64 +7,119 @@ end
 local EUI = EllesmereUI
 local W = EUI.Widgets
 
+local function AddModuleToggle(parent, moduleName, y)
+    local module = ns.modules[moduleName]
+    local _, height = W:Toggle(parent, module.title or moduleName, y,
+        function()
+            return ns:GetModuleSettings(moduleName).enabled
+        end,
+        function(value)
+            ns:SetModuleEnabled(moduleName, value)
+        end)
+    return y - height
+end
+
+local function BuildGeneral(_, parent, yOffset)
+    local y = yOffset
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_MODULES, y)
+    y = y - height
+    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus" }) do
+        y = AddModuleToggle(parent, moduleName, y)
+    end
+    return math.abs(y)
+end
+
+local function BuildHealthPourcent(_, parent, yOffset)
+    local y = yOffset
+    local health = ns.modules.HealthPourcent
+    local settings = function() return ns:GetModuleSettings("HealthPourcent") end
+
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
+    y = y - height
+
+    _, height = W:Toggle(parent, health.title, y,
+        function() return settings().enabled end,
+        function(value) ns:SetModuleEnabled("HealthPourcent", value) end)
+    y = y - height
+
+    _, height = W:Toggle(parent, ns.locale.HEALTH_SHOW_FRAME, y,
+        function() return settings().showFrame ~= false end,
+        function(value) health:SetFrameVisible(value) end,
+        ns.locale.HEALTH_SHOW_FRAME_TOOLTIP)
+    y = y - height
+
+    _, height = W:Toggle(parent, ns.locale.HEALTH_BOLD_TEXT, y,
+        function() return settings().boldText == true end,
+        function(value) health:SetBoldText(value) end,
+        ns.locale.HEALTH_BOLD_TEXT_TOOLTIP)
+    y = y - height
+
+    return math.abs(y)
+end
+
+local function BuildAdvancedWorldMap(_, parent, yOffset)
+    local y = yOffset
+    local map = ns.modules.AdvancedWorldMap
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
+    y = y - height
+    _, height = W:Toggle(parent, map.title, y,
+        function() return ns:GetModuleSettings("AdvancedWorldMap").enabled end,
+        function(value) ns:SetModuleEnabled("AdvancedWorldMap", value) end,
+        ns.locale.WORLD_MAP_SKIN_WARNING)
+    y = y - height
+    return math.abs(y)
+end
+
+local function BuildWarmode(_, parent, yOffset)
+    local y = yOffset
+    local warmode = ns.modules.WarModeStatus
+    local settings = function() return ns:GetModuleSettings("WarModeStatus") end
+
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
+    y = y - height
+
+    _, height = W:Toggle(parent, warmode.title, y,
+        function() return settings().enabled end,
+        function(value) ns:SetModuleEnabled("WarModeStatus", value) end)
+    y = y - height
+
+    _, height = W:Toggle(parent, ns.locale.WAR_MODE_LOCK_SIZE, y,
+        function() return settings().lockSize == true end,
+        function(value) warmode:SetSizeLocked(value) end,
+        ns.locale.WAR_MODE_LOCK_SIZE_TOOLTIP)
+    y = y - height
+
+    return math.abs(y)
+end
+
 EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
     label = "TheCrazyGeek Toolbox",
+    position = "top",
     modules = {
         {
-            key = "Modules",
-            title = "Modules",
-            description = "Configure toolbox modules. Disable any other World Map skin before enabling Advanced World Map.",
-            pages = { "General" },
-            buildPage = function(pageName, parent, yOffset)
-                local y = yOffset
-                local _, height = W:SectionHeader(parent, "MODULES", y)
-                y = y - height
-
-                for moduleName, module in pairs(ns.modules) do
-                    _, height = W:Toggle(parent, module.title or moduleName, y,
-                        function()
-                            return ns:GetModuleSettings(moduleName).enabled
-                        end,
-                        function(value)
-                            ns:SetModuleEnabled(moduleName, value)
-                        end)
-                    y = y - height
-
-                    if moduleName == "HealthPourcent" then
-                        _, height = W:Toggle(parent, ns.locale.HEALTH_SHOW_FRAME, y,
-                            function()
-                                return ns:GetModuleSettings(moduleName).showFrame ~= false
-                            end,
-                            function(value)
-                                module:SetFrameVisible(value)
-                            end,
-                            ns.locale.HEALTH_SHOW_FRAME_TOOLTIP)
-                        y = y - height
-
-                        _, height = W:Toggle(parent, ns.locale.HEALTH_BOLD_TEXT, y,
-                            function()
-                                return ns:GetModuleSettings(moduleName).boldText == true
-                            end,
-                            function(value)
-                                module:SetBoldText(value)
-                            end,
-                            ns.locale.HEALTH_BOLD_TEXT_TOOLTIP)
-                        y = y - height
-                    elseif moduleName == "WarModeStatus" then
-                        _, height = W:Toggle(parent, ns.locale.WAR_MODE_LOCK_SIZE, y,
-                            function()
-                                return ns:GetModuleSettings(moduleName).lockSize == true
-                            end,
-                            function(value)
-                                module:SetSizeLocked(value)
-                            end,
-                            ns.locale.WAR_MODE_LOCK_SIZE_TOOLTIP)
-                        y = y - height
-                    end
-                end
-
-                return math.abs(y)
-            end,
+            key = "General",
+            title = ns.locale.TOOLBOX_GENERAL,
+            pages = { ns.locale.TOOLBOX_GENERAL },
+            buildPage = BuildGeneral,
+        },
+        {
+            key = "HealthPourcent",
+            title = ns.modules.HealthPourcent.title,
+            pages = { ns.modules.HealthPourcent.title },
+            buildPage = BuildHealthPourcent,
+        },
+        {
+            key = "AdvancedWorldMap",
+            title = ns.modules.AdvancedWorldMap.title,
+            description = ns.locale.WORLD_MAP_SKIN_WARNING,
+            pages = { ns.modules.AdvancedWorldMap.title },
+            buildPage = BuildAdvancedWorldMap,
+        },
+        {
+            key = "WarModeStatus",
+            title = ns.modules.WarModeStatus.title,
+            pages = { ns.modules.WarModeStatus.title },
+            buildPage = BuildWarmode,
         },
     },
 })
