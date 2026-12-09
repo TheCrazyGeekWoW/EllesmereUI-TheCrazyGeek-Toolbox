@@ -63,6 +63,21 @@ function ns:InitializeModules()
     end
 end
 
+function ns:OpenToolboxOptions()
+    if ns.RegisterEllesmereUIPlugin then
+        ns.RegisterEllesmereUIPlugin()
+    end
+
+    if type(EllesmereUI) == "table" and type(EllesmereUI.OpenPlugin) == "function" then
+        local opened = EllesmereUI.OpenPlugin("EllesmereUITheCrazyGeekToolbox")
+        if not opened then
+            self:Print("EllesmereUI did not register the Toolbox settings plugin. Check the EllesmereUI error log and addon load order.")
+        end
+    else
+        self:Print("EllesmereUI plugin options are unavailable. Confirm EllesmereUI is installed and enabled.")
+    end
+end
+
 function ns:HandleSlashCommand(input)
     local command, moduleName = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
     command = command:lower()
@@ -74,17 +89,7 @@ function ns:HandleSlashCommand(input)
             self:Print((module.title or name) .. ": " .. status)
         end
     elseif command == "options" then
-        if type(EllesmereUI) == "table" and type(EllesmereUI.OpenPlugin) == "function" then
-            if ns.RegisterEllesmereUIPlugin then
-                ns.RegisterEllesmereUIPlugin()
-            end
-            local opened = EllesmereUI.OpenPlugin("EllesmereUITheCrazyGeekToolbox")
-            if not opened then
-                self:Print("EllesmereUI did not register the Toolbox settings plugin. Check the EllesmereUI error log and addon load order.")
-            end
-        else
-            self:Print("EllesmereUI plugin options are unavailable. Confirm EllesmereUI is installed and enabled.")
-        end
+        ns:OpenToolboxOptions()
     elseif (command == "on" or command == "off") and moduleName ~= "" then
         local module = self.modules[moduleName]
         if module then
@@ -129,6 +134,10 @@ end
 SLASH_EUTGT1 = "/eutgt"
 SlashCmdList.EUTGT = function(input)
     ns:HandleSlashCommand(input)
+end
+SLASH_EUTGTOPTIONS1 = "/eutgtui"
+SlashCmdList.EUTGTOPTIONS = function()
+    ns:OpenToolboxOptions()
 end
 
 ns.eventFrame:RegisterEvent("ADDON_LOADED")

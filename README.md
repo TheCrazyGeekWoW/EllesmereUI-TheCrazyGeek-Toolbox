@@ -51,12 +51,13 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 
 Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox can add a settings page; its original files are never modified.
 
-In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, and Warmode settings. Use `/eutgt options` to retry registration and open the Toolbox settings directly; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API.
+In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, and Warmode settings. Use `/eutgt options` or the direct `/eutgtui` command to retry registration and open the Toolbox settings; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API.
 
 ## In-game commands
 
 - `/eutgt list` — lists module states.
 - `/eutgt options` — opens the Toolbox settings in EllesmereUI when its plugin API is available.
+- `/eutgtui` — directly opens the Toolbox settings in EllesmereUI.
 - `/eutgt on <ModuleName>` — enables a module.
 - `/eutgt off <ModuleName>` — disables a module.
 - `/eutgt locksize on|off` — locks or unlocks the Warmode window size.
