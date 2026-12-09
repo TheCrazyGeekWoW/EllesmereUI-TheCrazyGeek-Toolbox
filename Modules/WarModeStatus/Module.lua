@@ -86,11 +86,33 @@ local function ToggleWarMode()
     -- Blizzard's PvP toggle API is restricted for addons. Follow the same
     -- supported route used by ElvUI: open the player spells frame on the tab
     -- containing the Blizzard War Mode control.
-    local microButton = _G.PlayerSpellsMicroButton
-    local suggestedTab = microButton and microButton.suggestedTab
-    if type(TogglePlayerSpellsFrame) == "function" and suggestedTab then
-        TogglePlayerSpellsFrame(suggestedTab)
-        return true
+    if not _G.PlayerSpellsFrame and type(_G.PlayerSpellsFrame_LoadUI) == "function" then
+        pcall(_G.PlayerSpellsFrame_LoadUI)
+    end
+
+    local spellsUtil = _G.PlayerSpellsUtil
+    if spellsUtil and type(spellsUtil.OpenToClassTalentsTab) == "function" then
+        local success = pcall(spellsUtil.OpenToClassTalentsTab)
+        if success then
+            return true
+        end
+    end
+
+    if spellsUtil and type(spellsUtil.TogglePlayerSpellsFrame) == "function" then
+        local talentTab = spellsUtil.FrameTabs and spellsUtil.FrameTabs.ClassTalents or 2
+        local success = pcall(spellsUtil.TogglePlayerSpellsFrame, talentTab)
+        if success then
+            return true
+        end
+    end
+
+    if type(_G.TogglePlayerSpellsFrame) == "function" then
+        local microButton = _G.PlayerSpellsMicroButton
+        local talentTab = microButton and microButton.suggestedTab or 2
+        local success = pcall(_G.TogglePlayerSpellsFrame, talentTab)
+        if success then
+            return true
+        end
     end
 
     ns:Print(ns.locale.WAR_MODE_OPEN_TALENTS_FAILED)
