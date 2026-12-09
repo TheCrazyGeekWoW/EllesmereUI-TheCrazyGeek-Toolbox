@@ -73,6 +73,15 @@ function ns:HandleSlashCommand(input)
             local status = module.failed and "error" or (settings.enabled and "on" or "off")
             self:Print((module.title or name) .. ": " .. status)
         end
+    elseif command == "options" then
+        if type(EllesmereUI) == "table" and type(EllesmereUI.OpenPlugin) == "function" then
+            local opened = EllesmereUI.OpenPlugin("EllesmereUITheCrazyGeekToolbox")
+            if not opened then
+                self:Print("EllesmereUI did not register the Toolbox settings plugin. Check the EllesmereUI error log and addon load order.")
+            end
+        else
+            self:Print("EllesmereUI plugin options are unavailable. Confirm EllesmereUI is installed and enabled.")
+        end
     elseif (command == "on" or command == "off") and moduleName ~= "" then
         local module = self.modules[moduleName]
         if module then

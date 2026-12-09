@@ -7,7 +7,7 @@ local module = {
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 },
         size = { width = 72, height = 36 },
         showFrame = true,
-        boldText = false,
+        boldText = true,
     },
 }
 

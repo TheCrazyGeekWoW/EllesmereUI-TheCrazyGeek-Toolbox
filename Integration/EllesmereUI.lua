@@ -92,7 +92,7 @@ local function BuildWarmode(_, parent, yOffset)
     return math.abs(y)
 end
 
-EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
+local registered = EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
     label = "TheCrazyGeek Toolbox",
     position = "top",
     modules = {
@@ -123,3 +123,9 @@ EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
         },
     },
 })
+
+if registered then
+    ns:Print("EllesmereUI settings registered. Use /eutgt options to open them directly.")
+else
+    ns:Print("EllesmereUI rejected the Toolbox settings plugin. Check the EllesmereUI error log.")
+end
