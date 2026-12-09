@@ -28,7 +28,8 @@ end
 
 local function NormalizeMapForSizing(map)
     if map.IsMaximized and map:IsMaximized() then
-        local maximizeFrame = map.MaximizeMinimizeFrame
+        local maximizeFrame = map.BorderFrame and map.BorderFrame.MaximizeMinimizeFrame
+            or map.MaximizeMinimizeFrame
         if maximizeFrame and type(maximizeFrame.Minimize) == "function" then
             pcall(maximizeFrame.Minimize, maximizeFrame)
         elseif type(map.Minimize) == "function" then
