@@ -29,8 +29,16 @@ local function UpdateDisplay()
     local percent = UnitHealthPercent("target", true, curve)
     if percent then
         valueText:SetFormattedText("%.0f%%", percent)
+        if percent >= 40 then
+            valueText:SetTextColor(1, 1, 1)
+        elseif percent >= 20 then
+            valueText:SetTextColor(1, 0.55, 0)
+        else
+            valueText:SetTextColor(1, 0.2, 0.2)
+        end
     else
         valueText:SetText("--%")
+        valueText:SetTextColor(1, 1, 1)
     end
 end
 
