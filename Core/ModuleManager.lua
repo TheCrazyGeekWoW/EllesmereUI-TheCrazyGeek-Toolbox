@@ -28,12 +28,24 @@ function ns:SetModuleEnabled(moduleName, enabled)
     local settings = self:GetModuleSettings(moduleName)
     settings.enabled = not not enabled
     if settings.enabled and not module.active then
-        module:Enable()
+        local success, errorMessage = pcall(module.Enable, module)
+        if not success then
+            module.failed = true
+            self:Print(string.format(self.locale.MODULE_ENABLE_FAILED, module.title or moduleName, tostring(errorMessage)))
+            return false
+        end
+        module.failed = nil
         module.active = true
     elseif not settings.enabled and module.active then
         if module.Disable then
-            module:Disable()
+            local success, errorMessage = pcall(module.Disable, module)
+            if not success then
+                module.failed = true
+                self:Print(string.format(self.locale.MODULE_DISABLE_FAILED, module.title or moduleName, tostring(errorMessage)))
+                return false
+            end
         end
+        module.failed = nil
         module.active = false
     end
     return true
@@ -58,11 +70,16 @@ function ns:HandleSlashCommand(input)
     if command == "list" then
         for name, module in pairs(self.modules) do
             local settings = self:GetModuleSettings(name)
-            self:Print((module.title or name) .. ": " .. (settings.enabled and "on" or "off"))
+            local status = module.failed and "error" or (settings.enabled and "on" or "off")
+            self:Print((module.title or name) .. ": " .. status)
         end
     elseif (command == "on" or command == "off") and moduleName ~= "" then
-        if self:SetModuleEnabled(moduleName, command == "on") then
-            local module = self.modules[moduleName]
+        local module = self.modules[moduleName]
+        if module then
+            local changed = self:SetModuleEnabled(moduleName, command == "on")
+            if not changed then
+                return
+            end
             local message = command == "on" and self.locale.MODULE_ENABLED or self.locale.MODULE_DISABLED
             self:Print(string.format(message, module.title or moduleName))
         else

@@ -49,7 +49,7 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 - `Media/`: visual assets, including the addon icon.
 - `Tools/Deploy-ToRetail.ps1`: controlled local copy to the Retail test folder.
 
-Each module stores its own settings under `EUTGTDB.modules`. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox can add a settings page and skin its own windows.
+Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox can add a settings page and skin its own windows.
 
 ## In-game commands
 

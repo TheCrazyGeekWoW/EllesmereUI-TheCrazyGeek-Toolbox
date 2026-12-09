@@ -56,7 +56,7 @@ local function AddPanel(frame, state, alpha)
 
     local panel = parts.panel
     if not panel then
-        panel = frame:CreateTexture(nil, "BACKGROUND", -8)
+        panel = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
         panel:SetAllPoints(frame)
         parts.panel = panel
     end
@@ -78,10 +78,10 @@ local function AddBorder(frame, state, thickness, alpha)
 
     if not parts.edges then
         parts.edges = {
-            frame:CreateTexture(nil, "OVERLAY", 7),
-            frame:CreateTexture(nil, "OVERLAY", 7),
-            frame:CreateTexture(nil, "OVERLAY", 7),
-            frame:CreateTexture(nil, "OVERLAY", 7),
+            frame:CreateTexture(nil, "OVERLAY", nil, 7),
+            frame:CreateTexture(nil, "OVERLAY", nil, 7),
+            frame:CreateTexture(nil, "OVERLAY", nil, 7),
+            frame:CreateTexture(nil, "OVERLAY", nil, 7),
         }
         parts.edges[1]:SetPoint("TOPLEFT")
         parts.edges[1]:SetPoint("TOPRIGHT")
