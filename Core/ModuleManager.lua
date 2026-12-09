@@ -68,6 +68,15 @@ function ns:HandleSlashCommand(input)
         else
             self:Print(string.format(self.locale.MODULE_UNKNOWN, moduleName))
         end
+    elseif command == "locksize" and (moduleName == "on" or moduleName == "off") then
+        local module = self.modules.WarModeStatus
+        if module and module.SetSizeLocked then
+            module:SetSizeLocked(moduleName == "on")
+            local message = moduleName == "on" and self.locale.WAR_MODE_SIZE_LOCKED or self.locale.WAR_MODE_SIZE_UNLOCKED
+            self:Print(message)
+        else
+            self:Print(string.format(self.locale.MODULE_UNKNOWN, "WarModeStatus"))
+        end
     else
         self:Print(self.locale.SLASH_HELP)
     end

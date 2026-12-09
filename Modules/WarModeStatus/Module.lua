@@ -6,11 +6,13 @@ local module = {
         enabled = true,
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = -100 },
         size = { width = 210, height = 58 },
+        lockSize = false,
     },
 }
 
 local frame
 local statusText
+local resizeGrip
 local events
 
 local function IsWarModeFeatureAvailable()
@@ -31,17 +33,12 @@ local function UpdateDisplay()
 
     frame:SetAlpha(1)
     local desired = C_PvP.IsWarModeDesired()
-    local active = C_PvP.IsWarModeActive()
-
-    if active then
+    if desired then
         statusText:SetText(ns.locale.WAR_MODE_ACTIVE)
-        statusText:SetTextColor(1, 0.25, 0.2)
-    elseif desired then
-        statusText:SetText(ns.locale.WAR_MODE_DESIRED_SAFE)
-        statusText:SetTextColor(1, 0.72, 0.15)
+        statusText:SetTextColor(0.25, 0.95, 0.4)
     else
         statusText:SetText(ns.locale.WAR_MODE_OFF)
-        statusText:SetTextColor(0.2, 0.9, 0.4)
+        statusText:SetTextColor(1, 0.25, 0.2)
     end
 end
 
@@ -123,6 +120,17 @@ function module:GetDesiredState()
     return IsWarModeFeatureAvailable() and C_PvP.IsWarModeDesired() or false
 end
 
+function module:SetSizeLocked(locked)
+    local settings = ns:GetModuleSettings("WarModeStatus")
+    settings.lockSize = not not locked
+    if frame then
+        frame:SetResizable(not settings.lockSize)
+    end
+    if resizeGrip then
+        resizeGrip:SetShown(not settings.lockSize)
+    end
+end
+
 local function SavePosition()
     local point, _, relativePoint, x, y = frame:GetPoint(1)
     local position = ns:GetModuleSettings("WarModeStatus").position
@@ -150,12 +158,15 @@ function module:Enable()
             settings.size[key] = value
         end
     end
+    if settings.lockSize == nil then
+        settings.lockSize = module.defaults.lockSize
+    end
 
     if not frame then
         frame = CreateFrame("Button", "EUTGTWarModeStatusFrame", UIParent, "BackdropTemplate")
         frame:SetSize(settings.size.width, settings.size.height)
-        frame:SetResizable(true)
-        frame:SetResizeBounds(185, 56, 500, 180)
+        frame:SetResizable(not settings.lockSize)
+        frame:SetResizeBounds(100, 38, 500, 180)
         frame:SetFrameStrata("MEDIUM")
         frame:SetClampedToScreen(true)
         frame:SetMovable(true)
@@ -186,20 +197,20 @@ function module:Enable()
         frame:SetScript("OnSizeChanged", function(_, width, height)
             settings.size.width = width
             settings.size.height = height
-            if statusText then statusText:SetWidth(math.max(120, width - 24)) end
+            if statusText then statusText:SetWidth(math.max(60, width - 24)) end
         end)
 
         local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        title:SetPoint("TOP", frame, "TOP", 0, -9)
+        title:SetPoint("TOP", frame, "TOP", 0, -6)
         title:SetText(ns.locale.MODULE_WAR_MODE_STATUS:upper())
         title:SetTextColor(0.8, 0.85, 0.9)
 
         statusText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        statusText:SetPoint("BOTTOM", frame, "BOTTOM", 0, 9)
-        statusText:SetWidth(math.max(120, settings.size.width - 24))
+        statusText:SetPoint("BOTTOM", frame, "BOTTOM", 0, 6)
+        statusText:SetWidth(math.max(60, settings.size.width - 24))
         statusText:SetTextColor(1, 1, 1)
 
-        local resizeGrip = CreateFrame("Button", nil, frame)
+        resizeGrip = CreateFrame("Button", nil, frame)
         resizeGrip:SetSize(14, 14)
         resizeGrip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
         resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
@@ -211,6 +222,7 @@ function module:Enable()
         resizeGrip:SetScript("OnDragStop", function()
             frame:StopMovingOrSizing()
         end)
+        resizeGrip:SetShown(not settings.lockSize)
 
         local position = settings.position
         frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)

@@ -22,11 +22,11 @@ local function PaintButton()
     local desired = C_PvP.IsWarModeDesired()
     label:SetText(desired and ns.locale.WAR_MODE_ON_SHORT or ns.locale.WAR_MODE_OFF_SHORT)
     if desired then
-        label:SetTextColor(1, 0.28, 0.22)
-        icon:SetVertexColor(1, 0.3, 0.25)
+        label:SetTextColor(0.25, 0.95, 0.4)
+        icon:SetVertexColor(0.25, 0.95, 0.4)
     else
-        label:SetTextColor(0.25, 0.95, 0.48)
-        icon:SetVertexColor(0.25, 0.95, 0.48)
+        label:SetTextColor(1, 0.25, 0.2)
+        icon:SetVertexColor(1, 0.25, 0.2)
     end
 end
 

@@ -29,6 +29,18 @@ EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
                             ns:SetModuleEnabled(moduleName, value)
                         end)
                     y = y - height
+
+                    if moduleName == "WarModeStatus" then
+                        _, height = W:Toggle(parent, ns.locale.WAR_MODE_LOCK_SIZE, y,
+                            function()
+                                return ns:GetModuleSettings(moduleName).lockSize == true
+                            end,
+                            function(value)
+                                module:SetSizeLocked(value)
+                            end,
+                            ns.locale.WAR_MODE_LOCK_SIZE_TOOLTIP)
+                        y = y - height
+                    end
                 end
 
                 return math.abs(y)

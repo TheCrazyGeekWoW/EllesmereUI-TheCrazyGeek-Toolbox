@@ -10,7 +10,7 @@ if not LDB then
     return
 end
 
-local sourceName = "TheCrazyGeek Toolbox: War Mode"
+local sourceName = "TheCrazyGeek Toolbox: Warmode"
 local dataObject = LDB:GetDataObjectByName(sourceName)
 if not dataObject then
     dataObject = LDB:NewDataObject(sourceName, {
@@ -29,8 +29,15 @@ local function RefreshDataObject()
     local status
     if not available then
         status = ns.locale.WAR_MODE_UNAVAILABLE_SHORT
+        dataObject.iconR, dataObject.iconG, dataObject.iconB = 0.65, 0.65, 0.65
     else
-        status = C_PvP.IsWarModeDesired() and ns.locale.WAR_MODE_ON_SHORT or ns.locale.WAR_MODE_OFF_SHORT
+        if C_PvP.IsWarModeDesired() then
+            status = ns.locale.WAR_MODE_ON_SHORT
+            dataObject.iconR, dataObject.iconG, dataObject.iconB = 0.25, 0.95, 0.4
+        else
+            status = ns.locale.WAR_MODE_OFF_SHORT
+            dataObject.iconR, dataObject.iconG, dataObject.iconB = 1, 0.25, 0.2
+        end
     end
     dataObject.text = string.format(ns.locale.WAR_MODE_BAR_TEXT, status)
 end

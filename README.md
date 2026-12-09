@@ -34,11 +34,11 @@ Provides a standalone skin for the Blizzard map, with a dark panel, cyan accents
 
 Before enabling it, disable the EllesmereUI Blizzard Skins+ World Map skin if it is in use. Then enable the module with `/eutgt on AdvancedWorldMap` and disable it with `/eutgt off AdvancedWorldMap`.
 
-### War Mode Status
+### Warmode
 
-Displays whether War Mode is active, desired but unavailable in the current area, off, or unavailable for the character. Hover for details about its state, area restrictions, and any reward bonus. A click requests a toggle through Blizzard's native `C_PvP.ToggleWarMode()` action when `CanToggleWarMode` allows it; if the request is refused, the addon reports that in chat. Hold **Shift and drag** to move the window; drag the lower-right corner to resize it. Position and size are saved.
+Displays **On** in green or **Off** in red in a separate window. Hover for details about its state, area restrictions, and any reward bonus. A click requests a toggle through Blizzard's native `C_PvP.ToggleWarMode()` action when `CanToggleWarMode` allows it; if the request is refused, the addon reports that in chat. Hold **Shift and drag** to move the window; drag the lower-right corner to resize it down to 100 × 38 pixels. Its size and position are saved. Resizing is unlocked by default. The **Lock Warmode window size** setting in the EllesmereUI Toolbox options prevents resizing while leaving movement enabled. Without EllesmereUI, use `/eutgt locksize on` or `/eutgt locksize off`.
 
-When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select **TheCrazyGeek Toolbox: War Mode** to show the current ON/OFF state in a data bar; click it to request a toggle. When EllesmereUI Chat is installed, an ON/OFF button appears in its chat sidebar. Both integrations are optional and do not modify EllesmereUI files. The module is enabled by default; resizing and the three display locations are pending in-game validation.
+When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select **TheCrazyGeek Toolbox: Warmode** to show the current On/Off state in a data bar; click it to request a toggle. When EllesmereUI Chat is installed, an On/Off button appears in its chat sidebar. Both integrations are optional and do not modify EllesmereUI files. The module is enabled by default; resizing and the three display locations are pending in-game validation.
 
 ## Architecture
 
@@ -56,6 +56,7 @@ Each module stores its own settings under `EUTGTDB.modules`. The addon works wit
 - `/eutgt list` — lists module states.
 - `/eutgt on <ModuleName>` — enables a module.
 - `/eutgt off <ModuleName>` — disables a module.
+- `/eutgt locksize on|off` — locks or unlocks the Warmode window size.
 
 Module names are case-sensitive. Example: `/eutgt on HealthPourcent`.
 
