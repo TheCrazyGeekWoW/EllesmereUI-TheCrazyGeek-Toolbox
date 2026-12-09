@@ -9,6 +9,7 @@ local module = {
         showFrame = true,
         boldText = true,
         lockSize = false,
+        lockPosition = false,
         fontSize = 18,
         fontChoice = "__global",
     },
@@ -140,6 +141,9 @@ function module:Enable()
     if settings.lockSize == nil then
         settings.lockSize = module.defaults.lockSize
     end
+    if settings.lockPosition == nil then
+        settings.lockPosition = module.defaults.lockPosition
+    end
     if settings.fontSize == nil then
         settings.fontSize = module.defaults.fontSize
     end
@@ -157,7 +161,7 @@ function module:Enable()
         frame:EnableMouse(true)
         frame:RegisterForDrag("LeftButton")
         frame:SetScript("OnDragStart", function(self)
-            if not IsShiftKeyDown() then return end
+            if settings.lockPosition or not IsShiftKeyDown() then return end
             self:StartMoving()
         end)
         frame:SetScript("OnDragStop", function(self)
@@ -255,6 +259,10 @@ function module:SetSizeLocked(locked)
     local settings = ns:GetModuleSettings("HealthPourcent")
     settings.lockSize = not not locked
     ApplyAppearance()
+end
+
+function module:SetPositionLocked(locked)
+    ns:GetModuleSettings("HealthPourcent").lockPosition = not not locked
 end
 
 function module:Disable()

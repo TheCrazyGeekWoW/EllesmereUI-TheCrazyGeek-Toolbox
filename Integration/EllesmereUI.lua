@@ -62,6 +62,12 @@ local function BuildHealthPourcent(_, parent, yOffset)
         ns.locale.HEALTH_LOCK_SIZE_TOOLTIP)
     y = y - height
 
+    _, height = W:Toggle(parent, ns.locale.HEALTH_LOCK_POSITION, y,
+        function() return settings().lockPosition == true end,
+        function(value) health:SetPositionLocked(value) end,
+        ns.locale.HEALTH_LOCK_POSITION_TOOLTIP)
+    y = y - height
+
     local fontValues, fontOrder = EUI.BuildFontDropdownData()
     _, height = W:Dropdown(parent, ns.locale.HEALTH_FONT, y, fontValues,
         function() return settings().fontChoice or "__global" end,
@@ -135,6 +141,12 @@ local function BuildWarmode(_, parent, yOffset)
         function() return settings().lockSize == true end,
         function(value) warmode:SetSizeLocked(value) end,
         ns.locale.WAR_MODE_LOCK_SIZE_TOOLTIP)
+    y = y - height
+
+    _, height = W:Toggle(parent, ns.locale.WAR_MODE_LOCK_POSITION, y,
+        function() return settings().lockPosition == true end,
+        function(value) warmode:SetPositionLocked(value) end,
+        ns.locale.WAR_MODE_LOCK_POSITION_TOOLTIP)
     y = y - height
 
     _, height = W:Slider(parent, ns.locale.WAR_MODE_TEXT_SIZE, y, 8, 48, 1,

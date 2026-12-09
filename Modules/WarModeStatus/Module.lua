@@ -7,6 +7,7 @@ local module = {
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = -100 },
         size = { width = 100, height = 38 },
         lockSize = false,
+        lockPosition = false,
         showWindow = true,
         showDataBar = true,
         showChatButton = true,
@@ -55,6 +56,9 @@ function module:SetDisplayLocation(settingName, enabled)
     local allowed = { showWindow = true, showDataBar = true, showChatButton = true }
     if not allowed[settingName] then return false end
     ns:GetModuleSettings("WarModeStatus")[settingName] = not not enabled
+    if settingName == "showChatButton" and ns.SetWarmodeChatButtonVisible then
+        ns.SetWarmodeChatButtonVisible(enabled)
+    end
     RefreshDisplayLocations()
     return true
 end
@@ -207,6 +211,10 @@ function module:SetSizeLocked(locked)
     end
 end
 
+function module:SetPositionLocked(locked)
+    ns:GetModuleSettings("WarModeStatus").lockPosition = not not locked
+end
+
 local function SavePosition()
     local point, _, relativePoint, x, y = frame:GetPoint(1)
     local position = ns:GetModuleSettings("WarModeStatus").position
@@ -243,6 +251,9 @@ function module:Enable()
     if settings.lockSize == nil then
         settings.lockSize = module.defaults.lockSize
     end
+    if settings.lockPosition == nil then
+        settings.lockPosition = module.defaults.lockPosition
+    end
     for _, key in ipairs({ "showWindow", "showDataBar", "showChatButton", "fontSize", "fontChoice", "boldText" }) do
         if settings[key] == nil then settings[key] = module.defaults[key] end
     end
@@ -266,7 +277,7 @@ function module:Enable()
         frame:SetBackdropColor(0.035, 0.04, 0.045, 0.92)
         frame:SetBackdropBorderColor(0.02, 0.72, 0.94, 0.85)
         frame:SetScript("OnDragStart", function(self)
-            if IsShiftKeyDown() then self:StartMoving() end
+            if not settings.lockPosition and IsShiftKeyDown() then self:StartMoving() end
         end)
         frame:SetScript("OnDragStop", function(self)
             self:StopMovingOrSizing()
