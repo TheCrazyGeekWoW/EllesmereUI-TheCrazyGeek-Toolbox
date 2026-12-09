@@ -5,11 +5,13 @@ local module = {
     defaults = {
         enabled = true,
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 },
+        size = { width = 72, height = 36 },
     },
 }
 
 local frame
 local valueText
+local resizeGrip
 local events
 
 local function UpdateDisplay()
@@ -51,9 +53,19 @@ function module:Enable()
             settings.position[key] = value
         end
     end
+    if type(settings.size) ~= "table" then
+        settings.size = {}
+    end
+    for key, value in pairs(module.defaults.size) do
+        if settings.size[key] == nil then
+            settings.size[key] = value
+        end
+    end
     if not frame then
         frame = CreateFrame("Frame", "EUTGTHealthPourcentFrame", UIParent, "BackdropTemplate")
-        frame:SetSize(72, 36)
+        frame:SetSize(settings.size.width, settings.size.height)
+        frame:SetResizable(true)
+        frame:SetResizeBounds(72, 36, 320, 160)
         frame:SetFrameStrata("MEDIUM")
         frame:SetClampedToScreen(true)
         frame:SetMovable(true)
@@ -67,6 +79,13 @@ function module:Enable()
             self:StopMovingOrSizing()
             SavePosition()
         end)
+        frame:SetScript("OnSizeChanged", function(_, width, height)
+            settings.size.width = width
+            settings.size.height = height
+            if valueText then
+                valueText:SetWidth(math.max(48, width - 12))
+            end
+        end)
         frame:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8X8",
             edgeFile = "Interface\\Buttons\\WHITE8X8",
@@ -77,14 +96,29 @@ function module:Enable()
 
         valueText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         valueText:SetPoint("CENTER")
+        valueText:SetWidth(math.max(48, settings.size.width - 12))
         valueText:SetTextColor(1, 1, 1)
         frame:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText("Health Pourcent — Target")
-            GameTooltip:AddLine("Shift-drag to move", 0.8, 0.8, 0.8)
+            GameTooltip:SetText(ns.locale.HEALTH_TOOLTIP_TITLE)
+            GameTooltip:AddLine(ns.locale.HEALTH_MOVE_HINT, 0.8, 0.8, 0.8)
+            GameTooltip:AddLine(ns.locale.HEALTH_RESIZE_HINT, 0.8, 0.8, 0.8)
             GameTooltip:Show()
         end)
         frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+        resizeGrip = CreateFrame("Button", nil, frame)
+        resizeGrip:SetSize(14, 14)
+        resizeGrip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+        resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+        resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+        resizeGrip:RegisterForDrag("LeftButton")
+        resizeGrip:SetScript("OnDragStart", function()
+            frame:StartSizing("BOTTOMRIGHT")
+        end)
+        resizeGrip:SetScript("OnDragStop", function()
+            frame:StopMovingOrSizing()
+        end)
 
         local position = settings.position
         frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)

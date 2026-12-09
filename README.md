@@ -26,7 +26,7 @@ No other modules are part of the roadmap.
 
 ### Health Pourcent
 
-Displays the target's health percentage in a compact 72 × 36 pixel window, sized to fit values such as **100%**. It does not change text on Blizzard or EllesmereUI unit frames. Hold **Shift and drag** to move the window; its position is saved.
+Displays the target's health percentage in a compact 72 × 36 pixel window, sized to fit values such as **100%**. Drag the lower-right corner to resize it up to 320 × 160 pixels; its chosen size is saved. Hold **Shift and drag** to move the window; its position is saved. It does not change text on Blizzard or EllesmereUI unit frames.
 
 ### Advanced World Map
 
