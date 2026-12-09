@@ -5,7 +5,7 @@
 ## Version: 0.1.0-alpha
 ## IconTexture: Interface\AddOns\EllesmereUITheCrazyGeekToolbox\Media\EUTGT_Icon.tga
 ## SavedVariables: EUTGTDB
-## OptionalDeps: EllesmereUI
+## OptionalDeps: EllesmereUI, EllesmereUIDataBars, EllesmereUIChat
 
 Core\Core.lua
 Locales\enUS.lua
@@ -17,3 +17,5 @@ Modules\HealthPourcent\Module.lua
 Modules\AdvancedWorldMap\Module.lua
 Modules\WarModeStatus\Module.lua
 Integration\EllesmereUI.lua
+Integration\EllesmereUIDataBars.lua
+Integration\EllesmereUIChat.lua

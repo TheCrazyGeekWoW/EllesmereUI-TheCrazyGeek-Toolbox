@@ -36,7 +36,9 @@ Before enabling it, disable the EllesmereUI Blizzard Skins+ World Map skin if it
 
 ### War Mode Status
 
-Displays whether War Mode is active, desired but unavailable in the current area, off, or unavailable for the character. Hover for details about its state, area restrictions, and any reward bonus. A click requests a toggle through the Blizzard API when `CanToggleWarMode` allows it; if the request is refused, the addon reports that in chat. Hold **Shift and drag** to move the window; its position is saved. The module is enabled by default. Direct toggling is still pending in-game validation.
+Displays whether War Mode is active, desired but unavailable in the current area, off, or unavailable for the character. Hover for details about its state, area restrictions, and any reward bonus. A click requests a toggle through Blizzard's native `C_PvP.ToggleWarMode()` action when `CanToggleWarMode` allows it; if the request is refused, the addon reports that in chat. Hold **Shift and drag** to move the window; drag the lower-right corner to resize it. Position and size are saved.
+
+When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select **TheCrazyGeek Toolbox: War Mode** to show the current ON/OFF state in a data bar; click it to request a toggle. When EllesmereUI Chat is installed, an ON/OFF button appears in its chat sidebar. Both integrations are optional and do not modify EllesmereUI files. The module is enabled by default; resizing and the three display locations are pending in-game validation.
 
 ## Architecture
 

@@ -5,6 +5,7 @@ local module = {
     defaults = {
         enabled = true,
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = -100 },
+        size = { width = 210, height = 58 },
     },
 }
 
@@ -44,36 +45,47 @@ local function UpdateDisplay()
     end
 end
 
-local function ShowTooltip(self)
+local function PopulateTooltip(tooltip)
     if not IsWarModeFeatureAvailable() then
+        tooltip:SetText(ns.locale.WAR_MODE_TOOLTIP_TITLE)
+        tooltip:AddLine(ns.locale.WAR_MODE_UNAVAILABLE, 0.65, 0.65, 0.65, true)
         return
     end
 
     local desired = C_PvP.IsWarModeDesired()
     local active = C_PvP.IsWarModeActive()
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(ns.locale.WAR_MODE_TOOLTIP_TITLE)
-    GameTooltip:AddLine(string.format(ns.locale.WAR_MODE_DESIRED_LINE, desired and ns.locale.YES or ns.locale.NO), 1, 1, 1)
-    GameTooltip:AddLine(string.format(ns.locale.WAR_MODE_ACTIVE_LINE, active and ns.locale.YES or ns.locale.NO), 1, 1, 1)
+    tooltip:SetText(ns.locale.WAR_MODE_TOOLTIP_TITLE)
+    tooltip:AddLine(string.format(ns.locale.WAR_MODE_DESIRED_LINE, desired and ns.locale.YES or ns.locale.NO), 1, 1, 1)
+    tooltip:AddLine(string.format(ns.locale.WAR_MODE_ACTIVE_LINE, active and ns.locale.YES or ns.locale.NO), 1, 1, 1)
 
     local canToggle = C_PvP.CanToggleWarMode(not desired)
     if canToggle then
-        GameTooltip:AddLine(ns.locale.WAR_MODE_CLICK_HINT, 0.55, 0.85, 1, true)
+        tooltip:AddLine(ns.locale.WAR_MODE_CLICK_HINT, 0.55, 0.85, 1, true)
     elseif not C_PvP.CanToggleWarModeInArea() then
-        GameTooltip:AddLine(ns.locale.WAR_MODE_CANT_TOGGLE_AREA, 1, 0.35, 0.3, true)
+        tooltip:AddLine(ns.locale.WAR_MODE_CANT_TOGGLE_AREA, 1, 0.35, 0.3, true)
     else
-        GameTooltip:AddLine(ns.locale.WAR_MODE_CANT_TOGGLE_NOW, 1, 0.35, 0.3, true)
+        tooltip:AddLine(ns.locale.WAR_MODE_CANT_TOGGLE_NOW, 1, 0.35, 0.3, true)
     end
 
     local bonus = C_PvP.GetWarModeRewardBonus and C_PvP.GetWarModeRewardBonus()
     if type(bonus) == "number" and bonus > 0 then
-        GameTooltip:AddLine(string.format(ns.locale.WAR_MODE_BONUS, bonus), 0.8, 0.8, 0.8)
+        tooltip:AddLine(string.format(ns.locale.WAR_MODE_BONUS, bonus), 0.8, 0.8, 0.8)
     end
-    GameTooltip:AddLine(ns.locale.WAR_MODE_MOVE_HINT, 0.65, 0.65, 0.65)
+    tooltip:AddLine(ns.locale.WAR_MODE_MOVE_HINT, 0.65, 0.65, 0.65)
+end
+
+local function ShowTooltip(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    PopulateTooltip(GameTooltip)
     GameTooltip:Show()
 end
 
 local function ToggleWarMode()
+    if not IsWarModeFeatureAvailable() then
+        ns:Print(ns.locale.WAR_MODE_UNAVAILABLE)
+        return false
+    end
+
     local desired = C_PvP.IsWarModeDesired()
     local newDesired = not desired
     if not C_PvP.CanToggleWarMode(newDesired) then
@@ -84,10 +96,31 @@ local function ToggleWarMode()
         return
     end
 
-    local success = pcall(C_PvP.SetWarModeDesired, newDesired)
+    -- Use Blizzard's native toggle action. It applies the same area and rest
+    -- restrictions as the PvP UI and the /run C_PvP.ToggleWarMode() command.
+    local success = C_PvP.ToggleWarMode and pcall(C_PvP.ToggleWarMode)
     if not success then
         ns:Print(ns.locale.WAR_MODE_TOGGLE_FAILED)
+        return false
     end
+    C_Timer.After(0.2, UpdateDisplay)
+    return true
+end
+
+function module:Toggle()
+    return ToggleWarMode()
+end
+
+function module:ShowTooltip(owner)
+    ShowTooltip(owner)
+end
+
+function module:PopulateTooltip(tooltip)
+    PopulateTooltip(tooltip)
+end
+
+function module:GetDesiredState()
+    return IsWarModeFeatureAvailable() and C_PvP.IsWarModeDesired() or false
 end
 
 local function SavePosition()
@@ -109,10 +142,20 @@ function module:Enable()
             settings.position[key] = value
         end
     end
+    if type(settings.size) ~= "table" then
+        settings.size = {}
+    end
+    for key, value in pairs(module.defaults.size) do
+        if settings.size[key] == nil then
+            settings.size[key] = value
+        end
+    end
 
     if not frame then
         frame = CreateFrame("Button", "EUTGTWarModeStatusFrame", UIParent, "BackdropTemplate")
-        frame:SetSize(210, 58)
+        frame:SetSize(settings.size.width, settings.size.height)
+        frame:SetResizable(true)
+        frame:SetResizeBounds(185, 56, 500, 180)
         frame:SetFrameStrata("MEDIUM")
         frame:SetClampedToScreen(true)
         frame:SetMovable(true)
@@ -140,6 +183,11 @@ function module:Enable()
         end)
         frame:SetScript("OnEnter", ShowTooltip)
         frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        frame:SetScript("OnSizeChanged", function(_, width, height)
+            settings.size.width = width
+            settings.size.height = height
+            if statusText then statusText:SetWidth(math.max(120, width - 24)) end
+        end)
 
         local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         title:SetPoint("TOP", frame, "TOP", 0, -9)
@@ -148,7 +196,21 @@ function module:Enable()
 
         statusText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         statusText:SetPoint("BOTTOM", frame, "BOTTOM", 0, 9)
+        statusText:SetWidth(math.max(120, settings.size.width - 24))
         statusText:SetTextColor(1, 1, 1)
+
+        local resizeGrip = CreateFrame("Button", nil, frame)
+        resizeGrip:SetSize(14, 14)
+        resizeGrip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+        resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+        resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+        resizeGrip:RegisterForDrag("LeftButton")
+        resizeGrip:SetScript("OnDragStart", function()
+            if not IsShiftKeyDown() then frame:StartSizing("BOTTOMRIGHT") end
+        end)
+        resizeGrip:SetScript("OnDragStop", function()
+            frame:StopMovingOrSizing()
+        end)
 
         local position = settings.position
         frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)
