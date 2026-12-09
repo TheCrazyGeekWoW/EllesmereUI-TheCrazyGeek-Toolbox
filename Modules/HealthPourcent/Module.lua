@@ -53,7 +53,7 @@ function module:Enable()
     end
     if not frame then
         frame = CreateFrame("Frame", "EUTGTHealthPourcentFrame", UIParent, "BackdropTemplate")
-        frame:SetSize(150, 54)
+        frame:SetSize(72, 36)
         frame:SetFrameStrata("MEDIUM")
         frame:SetClampedToScreen(true)
         frame:SetMovable(true)
