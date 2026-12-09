@@ -90,17 +90,27 @@ local function ToggleWarMode()
             and ns.locale.WAR_MODE_CANT_TOGGLE_NOW
             or ns.locale.WAR_MODE_CANT_TOGGLE_AREA
         ns:Print(message)
-        return
+        return false
     end
 
     -- Use Blizzard's native toggle action. It applies the same area and rest
     -- restrictions as the PvP UI and the /run C_PvP.ToggleWarMode() command.
-    local success = C_PvP.ToggleWarMode and pcall(C_PvP.ToggleWarMode)
+    local success, errorMessage
+    if type(C_PvP.ToggleWarMode) == "function" then
+        success, errorMessage = pcall(C_PvP.ToggleWarMode)
+    else
+        success, errorMessage = false, "C_PvP.ToggleWarMode is unavailable"
+    end
     if not success then
-        ns:Print(ns.locale.WAR_MODE_TOGGLE_FAILED)
+        ns:Print(string.format(ns.locale.WAR_MODE_TOGGLE_FAILED, tostring(errorMessage or "API unavailable")))
         return false
     end
-    C_Timer.After(0.2, UpdateDisplay)
+    C_Timer.After(1, function()
+        UpdateDisplay()
+        if IsWarModeFeatureAvailable() and C_PvP.IsWarModeDesired() == desired then
+            ns:Print(ns.locale.WAR_MODE_TOGGLE_NO_CHANGE)
+        end
+    end)
     return true
 end
 
