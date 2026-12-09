@@ -19,7 +19,7 @@ Aucun autre module ne fait partie de la roadmap.
 | Module | État | Activation initiale |
 | --- | --- | --- |
 | Health Pourcent | Implémenté et validé en jeu | Activé |
-| Advanced World Map | Premier jet visuel déployé ; validation en jeu à faire | Désactivé |
+| Advanced World Map | Implémenté et validé en jeu | Désactivé |
 | War Mode Status | À développer | — |
 | Collection Tracker | À développer | — |
 | Mount & Pet Photo Studio | À développer | — |
