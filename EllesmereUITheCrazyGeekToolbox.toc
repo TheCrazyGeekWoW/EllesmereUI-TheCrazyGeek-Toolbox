@@ -1,0 +1,17 @@
+## Interface: 120107
+## Title: EllesmereUI TheCrazyGeek Toolbox
+## Notes: A standalone toolbox with optional EllesmereUI integration.
+## Author: TheCrazyGeek
+## Version: 0.1.0-alpha
+## IconTexture: Interface\AddOns\EllesmereUITheCrazyGeekToolbox\Media\EUTGT_Icon.tga
+## SavedVariables: EUTGTDB
+## OptionalDeps: EllesmereUI
+
+Core\Core.lua
+Locales\enUS.lua
+Locales\frFR.lua
+Core\Database.lua
+Core\Compatibility.lua
+Core\ModuleManager.lua
+Modules\HealthPourcent\Module.lua
+Integration\EllesmereUI.lua

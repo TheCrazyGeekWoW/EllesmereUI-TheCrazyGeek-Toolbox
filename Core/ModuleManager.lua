@@ -1,0 +1,91 @@
+local _, ns = ...
+
+local function CopyDefault(value)
+    if type(value) ~= "table" then
+        return value
+    end
+    local copy = {}
+    for key, child in pairs(value) do
+        copy[key] = CopyDefault(child)
+    end
+    return copy
+end
+
+function ns:RegisterModule(moduleName, definition)
+    assert(type(moduleName) == "string" and moduleName ~= "", "module name is required")
+    assert(type(definition) == "table", "module definition must be a table")
+    assert(type(definition.defaults) == "table", "module defaults are required")
+    assert(type(definition.Enable) == "function", "module Enable function is required")
+    self.modules[moduleName] = definition
+end
+
+function ns:SetModuleEnabled(moduleName, enabled)
+    local module = self.modules[moduleName]
+    if not module then
+        return false
+    end
+
+    local settings = self:GetModuleSettings(moduleName)
+    settings.enabled = not not enabled
+    if settings.enabled and not module.active then
+        module:Enable()
+        module.active = true
+    elseif not settings.enabled and module.active then
+        if module.Disable then
+            module:Disable()
+        end
+        module.active = false
+    end
+    return true
+end
+
+function ns:InitializeModules()
+    for moduleName, module in pairs(self.modules) do
+        local settings = self:GetModuleSettings(moduleName)
+        for key, value in pairs(module.defaults) do
+            if settings[key] == nil then
+                settings[key] = CopyDefault(value)
+            end
+        end
+        self:SetModuleEnabled(moduleName, settings.enabled)
+    end
+end
+
+function ns:HandleSlashCommand(input)
+    local command, moduleName = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    command = command:lower()
+
+    if command == "list" then
+        for name, module in pairs(self.modules) do
+            local settings = self:GetModuleSettings(name)
+            self:Print((module.title or name) .. ": " .. (settings.enabled and "on" or "off"))
+        end
+    elseif (command == "on" or command == "off") and moduleName ~= "" then
+        if self:SetModuleEnabled(moduleName, command == "on") then
+            local module = self.modules[moduleName]
+            local message = command == "on" and self.locale.MODULE_ENABLED or self.locale.MODULE_DISABLED
+            self:Print(string.format(message, module.title or moduleName))
+        else
+            self:Print(string.format(self.locale.MODULE_UNKNOWN, moduleName))
+        end
+    else
+        self:Print(self.locale.SLASH_HELP)
+    end
+end
+
+SLASH_EUTGT1 = "/eutgt"
+SlashCmdList.EUTGT = function(input)
+    ns:HandleSlashCommand(input)
+end
+
+ns.eventFrame:RegisterEvent("ADDON_LOADED")
+ns.eventFrame:SetScript("OnEvent", function(self, event, loadedAddon)
+    if event ~= "ADDON_LOADED" or loadedAddon ~= ns.name then
+        return
+    end
+
+    ns:InitializeDatabase()
+    ns:InitializeModules()
+    ns:Print(ns.locale.ADDON_LOADED)
+    self:UnregisterEvent("ADDON_LOADED")
+end)
