@@ -76,8 +76,17 @@ end
 local function ToggleWarMode()
     local desired = C_PvP.IsWarModeDesired()
     local newDesired = not desired
-    if C_PvP.CanToggleWarMode(newDesired) then
-        C_PvP.SetWarModeDesired(newDesired)
+    if not C_PvP.CanToggleWarMode(newDesired) then
+        local message = C_PvP.CanToggleWarModeInArea()
+            and ns.locale.WAR_MODE_CANT_TOGGLE_NOW
+            or ns.locale.WAR_MODE_CANT_TOGGLE_AREA
+        ns:Print(message)
+        return
+    end
+
+    local success = pcall(C_PvP.SetWarModeDesired, newDesired)
+    if not success then
+        ns:Print(ns.locale.WAR_MODE_TOGGLE_FAILED)
     end
 end
 

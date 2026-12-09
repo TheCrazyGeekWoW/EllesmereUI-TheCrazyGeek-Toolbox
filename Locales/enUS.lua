@@ -22,6 +22,7 @@ ns.locale = {
     WAR_MODE_MOVE_HINT = "Shift-drag to move.",
     WAR_MODE_CANT_TOGGLE_AREA = "War Mode cannot be changed in this area.",
     WAR_MODE_CANT_TOGGLE_NOW = "War Mode cannot be changed right now.",
+    WAR_MODE_TOGGLE_FAILED = "Blizzard refused the War Mode change. Try again in a valid rest area.",
     WAR_MODE_BONUS = "War Mode reward bonus: %d%%",
     YES = "Yes",
     NO = "No",
