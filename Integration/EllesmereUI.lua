@@ -30,7 +30,27 @@ EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
                         end)
                     y = y - height
 
-                    if moduleName == "WarModeStatus" then
+                    if moduleName == "HealthPourcent" then
+                        _, height = W:Toggle(parent, ns.locale.HEALTH_SHOW_FRAME, y,
+                            function()
+                                return ns:GetModuleSettings(moduleName).showFrame ~= false
+                            end,
+                            function(value)
+                                module:SetFrameVisible(value)
+                            end,
+                            ns.locale.HEALTH_SHOW_FRAME_TOOLTIP)
+                        y = y - height
+
+                        _, height = W:Toggle(parent, ns.locale.HEALTH_BOLD_TEXT, y,
+                            function()
+                                return ns:GetModuleSettings(moduleName).boldText == true
+                            end,
+                            function(value)
+                                module:SetBoldText(value)
+                            end,
+                            ns.locale.HEALTH_BOLD_TEXT_TOOLTIP)
+                        y = y - height
+                    elseif moduleName == "WarModeStatus" then
                         _, height = W:Toggle(parent, ns.locale.WAR_MODE_LOCK_SIZE, y,
                             function()
                                 return ns:GetModuleSettings(moduleName).lockSize == true
@@ -48,12 +68,3 @@ EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
         },
     },
 })
-
-if type(EUI.RegisterSkin) == "function" then
-    EUI.RegisterSkin("EllesmereUITheCrazyGeekToolbox", function(S)
-        local frame = _G.EUTGTHealthPourcentFrame
-        if frame then
-            S.Shell(frame)
-        end
-    end)
-end

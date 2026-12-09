@@ -26,7 +26,7 @@ No other modules are part of the roadmap.
 
 ### Health Pourcent
 
-Displays the target's health percentage in a compact 72 × 36 pixel window, sized to fit values such as **100%**. A native WoW color curve keeps the text white at 40% and above, orange from 20% to below 40%, and red below 20%. Drag the lower-right corner to resize it up to 320 × 160 pixels; its chosen size is saved. Hold **Shift and drag** to move the window; its position is saved. It does not change text on Blizzard or EllesmereUI unit frames.
+Displays the target's health percentage in a compact 72 × 36 pixel window, sized to fit values such as **100%**. A native WoW color curve keeps the text white at 40% and above, orange from 20% to below 40%, and red below 20%, including when target health is restricted during combat. The EllesmereUI Toolbox settings can hide the background and border or apply a thick outline for a bolder appearance. Drag the lower-right corner to resize it up to 320 × 160 pixels; its chosen size is saved. Hold **Shift and drag** to move the window; its position is saved. It does not change text on Blizzard or EllesmereUI unit frames.
 
 ### Advanced World Map
 
@@ -49,7 +49,7 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 - `Media/`: visual assets, including the addon icon.
 - `Tools/Deploy-ToRetail.ps1`: controlled local copy to the Retail test folder.
 
-Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox can add a settings page and skin its own windows.
+Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox can add a settings page; its original files are never modified.
 
 ## In-game commands
 
@@ -57,6 +57,8 @@ Each module stores its own settings under `EUTGTDB.modules`. Module startup and 
 - `/eutgt on <ModuleName>` — enables a module.
 - `/eutgt off <ModuleName>` — disables a module.
 - `/eutgt locksize on|off` — locks or unlocks the Warmode window size.
+- `/eutgt healthframe on|off` — shows or hides the Health Pourcent background and border.
+- `/eutgt healthbold on|off` — enables or disables the thicker Health Pourcent text outline.
 
 Module names are case-sensitive. Example: `/eutgt on HealthPourcent`.
 

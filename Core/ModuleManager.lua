@@ -94,6 +94,21 @@ function ns:HandleSlashCommand(input)
         else
             self:Print(string.format(self.locale.MODULE_UNKNOWN, "WarModeStatus"))
         end
+    elseif (command == "healthframe" or command == "healthbold") and (moduleName == "on" or moduleName == "off") then
+        local module = self.modules.HealthPourcent
+        if not module then
+            self:Print(string.format(self.locale.MODULE_UNKNOWN, "HealthPourcent"))
+            return
+        end
+
+        local enabled = moduleName == "on"
+        if command == "healthframe" and module.SetFrameVisible then
+            module:SetFrameVisible(enabled)
+            self:Print(enabled and self.locale.HEALTH_FRAME_SHOWN or self.locale.HEALTH_FRAME_HIDDEN)
+        elseif command == "healthbold" and module.SetBoldText then
+            module:SetBoldText(enabled)
+            self:Print(enabled and self.locale.HEALTH_BOLD_ENABLED or self.locale.HEALTH_BOLD_DISABLED)
+        end
     else
         self:Print(self.locale.SLASH_HELP)
     end

@@ -6,6 +6,8 @@ local module = {
         enabled = true,
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 },
         size = { width = 72, height = 36 },
+        showFrame = true,
+        boldText = false,
     },
 }
 
@@ -14,6 +16,10 @@ local valueText
 local resizeGrip
 local events
 local healthColorCurve
+local fontPath
+local fontHeight
+local fontFlags
+local colorErrorReported
 
 local function GetHealthColorCurve()
     if healthColorCurve then
@@ -50,14 +56,37 @@ local function UpdateDisplay()
 
     local colorCurve = GetHealthColorCurve()
     if colorCurve then
-        local success, color = pcall(UnitHealthPercent, "target", true, colorCurve)
-        if success and color and color.GetRGB then
+        local success, errorMessage = pcall(function()
+            local color = UnitHealthPercent("target", true, colorCurve)
             valueText:SetTextColor(color:GetRGB())
+        end)
+        if success then
+            colorErrorReported = nil
         else
             valueText:SetTextColor(1, 1, 1)
+            if not colorErrorReported then
+                colorErrorReported = true
+                ns:Print(string.format(ns.locale.HEALTH_COLOR_FAILED, tostring(errorMessage)))
+            end
         end
     else
         valueText:SetTextColor(1, 1, 1)
+    end
+end
+
+local function ApplyAppearance()
+    if not frame then
+        return
+    end
+
+    local settings = ns:GetModuleSettings("HealthPourcent")
+    local frameAlpha = settings.showFrame == false and 0 or 0.9
+    local borderAlpha = settings.showFrame == false and 0 or 0.95
+    frame:SetBackdropColor(0.04, 0.04, 0.04, frameAlpha)
+    frame:SetBackdropBorderColor(0.15, 0.65, 0.95, borderAlpha)
+
+    if valueText and fontPath and fontHeight then
+        valueText:SetFont(fontPath, fontHeight, settings.boldText and "THICKOUTLINE" or (fontFlags or ""))
     end
 end
 
@@ -87,6 +116,12 @@ function module:Enable()
         if settings.size[key] == nil then
             settings.size[key] = value
         end
+    end
+    if settings.showFrame == nil then
+        settings.showFrame = module.defaults.showFrame
+    end
+    if settings.boldText == nil then
+        settings.boldText = module.defaults.boldText
     end
     if not frame then
         frame = CreateFrame("Frame", "EUTGTHealthPourcentFrame", UIParent, "BackdropTemplate")
@@ -125,6 +160,7 @@ function module:Enable()
         valueText:SetPoint("CENTER")
         valueText:SetWidth(math.max(48, settings.size.width - 12))
         valueText:SetTextColor(1, 1, 1)
+        fontPath, fontHeight, fontFlags = valueText:GetFont()
         frame:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(ns.locale.HEALTH_TOOLTIP_TITLE)
@@ -151,6 +187,8 @@ function module:Enable()
         frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)
     end
 
+    ApplyAppearance()
+
     if not events then
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", UpdateDisplay)
@@ -159,6 +197,19 @@ function module:Enable()
     events:RegisterEvent("PLAYER_TARGET_CHANGED")
     events:RegisterUnitEvent("UNIT_HEALTH", "target")
     events:RegisterUnitEvent("UNIT_MAXHEALTH", "target")
+    UpdateDisplay()
+end
+
+function module:SetFrameVisible(visible)
+    local settings = ns:GetModuleSettings("HealthPourcent")
+    settings.showFrame = not not visible
+    ApplyAppearance()
+end
+
+function module:SetBoldText(enabled)
+    local settings = ns:GetModuleSettings("HealthPourcent")
+    settings.boldText = not not enabled
+    ApplyAppearance()
     UpdateDisplay()
 end
 
