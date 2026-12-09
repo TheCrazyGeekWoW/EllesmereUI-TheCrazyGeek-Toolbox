@@ -65,6 +65,11 @@ local function ApplyMapSize(map, width, height, left, top)
     end
     applyingMapSize = true
     local success = pcall(map.SetSize, map, width, height)
+    if success and type(map.OnFrameSizeChanged) == "function" then
+        -- Blizzard's map frame updates its scroll container and canvas from
+        -- this callback; SetSize alone only resizes the outer window.
+        success = pcall(map.OnFrameSizeChanged, map)
+    end
     applyingMapSize = nil
     return success, left, top
 end
