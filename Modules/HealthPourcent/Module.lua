@@ -227,6 +227,7 @@ function module:Enable()
     events:RegisterUnitEvent("UNIT_HEALTH", "target")
     events:RegisterUnitEvent("UNIT_MAXHEALTH", "target")
     UpdateDisplay()
+    if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("HealthPourcent") end
 end
 
 function module:SetFrameVisible(visible)
@@ -263,6 +264,11 @@ end
 
 function module:SetPositionLocked(locked)
     ns:GetModuleSettings("HealthPourcent").lockPosition = not not locked
+    if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("HealthPourcent") end
+end
+
+function module:GetFrame()
+    return frame
 end
 
 function module:Disable()
@@ -272,6 +278,7 @@ function module:Disable()
     if frame then
         frame:Hide()
     end
+    if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("HealthPourcent") end
 end
 
 ns:RegisterModule("HealthPourcent", module)

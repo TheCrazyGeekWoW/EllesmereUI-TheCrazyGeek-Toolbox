@@ -60,6 +60,7 @@ function module:SetDisplayLocation(settingName, enabled)
         ns.SetWarmodeChatButtonVisible(enabled)
     end
     RefreshDisplayLocations()
+    if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("WarModeStatus") end
     return true
 end
 
@@ -213,6 +214,11 @@ end
 
 function module:SetPositionLocked(locked)
     ns:GetModuleSettings("WarModeStatus").lockPosition = not not locked
+    if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("WarModeStatus") end
+end
+
+function module:GetFrame()
+    return frame
 end
 
 local function SavePosition()
@@ -339,6 +345,7 @@ function module:Enable()
     events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     events:RegisterEvent("WAR_MODE_STATUS_UPDATE")
     UpdateDisplay()
+    if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("WarModeStatus") end
 end
 
 function module:Disable()
@@ -349,6 +356,7 @@ function module:Disable()
         frame:Hide()
     end
     RefreshDisplayLocations()
+    if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("WarModeStatus") end
 end
 
 ns:RegisterModule("WarModeStatus", module)

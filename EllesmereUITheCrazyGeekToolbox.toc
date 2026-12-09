@@ -19,3 +19,4 @@ Modules\WarModeStatus\Module.lua
 Integration\EllesmereUI.lua
 Integration\EllesmereUIDataBars.lua
 Integration\EllesmereUIChat.lua
+Integration\EllesmereUIUnlockMode.lua
