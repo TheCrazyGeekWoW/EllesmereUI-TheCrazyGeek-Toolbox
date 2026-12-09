@@ -73,14 +73,11 @@ local function ShowTooltip(self)
     GameTooltip:Show()
 end
 
-local function OpenPVPSettings()
-    if InCombatLockdown and InCombatLockdown() then
-        return
-    end
-
-    if type(TogglePlayerSpellsFrame) == "function" then
-        local microButton = _G.PlayerSpellsMicroButton
-        TogglePlayerSpellsFrame(microButton and microButton.suggestedTab)
+local function ToggleWarMode()
+    local desired = C_PvP.IsWarModeDesired()
+    local newDesired = not desired
+    if C_PvP.CanToggleWarMode(newDesired) then
+        C_PvP.SetWarModeDesired(newDesired)
     end
 end
 
@@ -129,7 +126,7 @@ function module:Enable()
         end)
         frame:SetScript("OnClick", function(_, button)
             if button == "LeftButton" and not IsShiftKeyDown() then
-                OpenPVPSettings()
+                ToggleWarMode()
             end
         end)
         frame:SetScript("OnEnter", ShowTooltip)

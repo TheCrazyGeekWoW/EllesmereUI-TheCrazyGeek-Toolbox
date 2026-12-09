@@ -36,7 +36,7 @@ Avant de l’activer, désactivez le skin World Map d’EllesmereUI Blizzard Ski
 
 ### War Mode Status
 
-Affiche dans une fenêtre séparée si le mode Guerre est actif, souhaité mais indisponible dans la zone, désactivé ou indisponible sur le personnage. Le survol donne le détail de l’état, des restrictions de zone et du bonus éventuel. Un clic ouvre les options JcJ Blizzard ; la fenêtre se déplace avec **Maj + glisser** et mémorise sa position. Le module n’appelle pas directement l’API de bascule protégée. Il est activé par défaut ; sa validation en jeu reste à faire.
+Affiche dans une fenêtre séparée si le mode Guerre est actif, souhaité mais indisponible dans la zone, désactivé ou indisponible sur le personnage. Le survol donne le détail de l’état, des restrictions de zone et du bonus éventuel. Un clic demande directement la bascule avec l’API Blizzard si `CanToggleWarMode` l’autorise ; la fenêtre se déplace avec **Maj + glisser** et mémorise sa position. Il est activé par défaut. La bascule directe doit être validée en jeu, notamment son refus correct dans les zones où Blizzard l’interdit.
 
 ## Architecture
 
