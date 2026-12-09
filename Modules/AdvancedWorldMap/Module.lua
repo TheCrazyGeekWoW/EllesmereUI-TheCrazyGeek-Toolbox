@@ -45,13 +45,24 @@ local function EnsureResizeGrip(map)
         return
     end
     if not resizeGrip then
-        resizeGrip = CreateFrame("Button", nil, map)
+        resizeGrip = CreateFrame("Button", nil, map, "BackdropTemplate")
         resizeGrip:SetSize(28, 28)
         resizeGrip:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", -3, 3)
-        resizeGrip:SetFrameLevel(map:GetFrameLevel() + 50)
-        resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-        resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+        resizeGrip:SetFrameLevel(map:GetFrameLevel() + 20)
+        resizeGrip:EnableMouse(true)
+        resizeGrip:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Buttons\\WHITE8X8",
+            edgeSize = 1,
+        })
+        resizeGrip:SetBackdropColor(0.015, 0.035, 0.05, 0.95)
+        resizeGrip:SetBackdropBorderColor(0.08, 0.78, 1, 1)
         resizeGrip:SetAlpha(1)
+        local gripIcon = resizeGrip:CreateTexture(nil, "OVERLAY")
+        gripIcon:SetSize(20, 20)
+        gripIcon:SetPoint("CENTER", resizeGrip, "CENTER", 0, 0)
+        gripIcon:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+        gripIcon:SetVertexColor(0.25, 0.85, 1)
         resizeGrip:RegisterForDrag("LeftButton")
         resizeGrip:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
