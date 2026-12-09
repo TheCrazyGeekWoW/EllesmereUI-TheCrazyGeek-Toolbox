@@ -1,11 +1,6 @@
 local _, ns = ...
 
-if not ns:HasEllesmereUIPluginAPI() then
-    return
-end
-
-local EUI = EllesmereUI
-local W = EUI.Widgets
+local EUI, W
 
 local function AddModuleToggle(parent, moduleName, y)
     local module = ns.modules[moduleName]
@@ -92,7 +87,15 @@ local function BuildWarmode(_, parent, yOffset)
     return math.abs(y)
 end
 
-local registered = EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
+local function RegisterToolboxPlugin()
+    if not ns:HasEllesmereUIPluginAPI() then
+        return false
+    end
+
+    EUI = EllesmereUI
+    W = EUI.Widgets
+
+    local registered = EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
     label = "TheCrazyGeek Toolbox",
     position = "top",
     modules = {
@@ -122,10 +125,26 @@ local registered = EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
             buildPage = BuildWarmode,
         },
     },
-})
+    })
 
-if registered then
-    ns:Print("EllesmereUI settings registered. Use /eutgt options to open them directly.")
-else
-    ns:Print("EllesmereUI rejected the Toolbox settings plugin. Check the EllesmereUI error log.")
+    if registered then
+        ns:Print("EllesmereUI settings registered. Use /eutgt options to open them directly.")
+    else
+        ns:Print("EllesmereUI rejected the Toolbox settings plugin. Check the EllesmereUI error log.")
+    end
+    return true
 end
+
+local registrationFrame = CreateFrame("Frame")
+registrationFrame:RegisterEvent("PLAYER_LOGIN")
+registrationFrame:RegisterEvent("ADDON_LOADED")
+registrationFrame:SetScript("OnEvent", function(self, event, addonName)
+    if event == "PLAYER_LOGIN" or (event == "ADDON_LOADED" and addonName == "EllesmereUIOptions") then
+        if RegisterToolboxPlugin() then
+            self:UnregisterEvent("PLAYER_LOGIN")
+            self:UnregisterEvent("ADDON_LOADED")
+        elseif event == "PLAYER_LOGIN" then
+            self:UnregisterEvent("PLAYER_LOGIN")
+        end
+    end
+end)
