@@ -75,6 +75,9 @@ function ns:HandleSlashCommand(input)
         end
     elseif command == "options" then
         if type(EllesmereUI) == "table" and type(EllesmereUI.OpenPlugin) == "function" then
+            if ns.RegisterEllesmereUIPlugin then
+                ns.RegisterEllesmereUIPlugin()
+            end
             local opened = EllesmereUI.OpenPlugin("EllesmereUITheCrazyGeekToolbox")
             if not opened then
                 self:Print("EllesmereUI did not register the Toolbox settings plugin. Check the EllesmereUI error log and addon load order.")

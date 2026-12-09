@@ -94,6 +94,9 @@ local function RegisterToolboxPlugin()
 
     EUI = EllesmereUI
     W = EUI.Widgets
+    if EUI.IsPluginRegistered and EUI.IsPluginRegistered("EllesmereUITheCrazyGeekToolbox") then
+        return true
+    end
 
     local registered = EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
     label = "TheCrazyGeek Toolbox",
@@ -132,19 +135,22 @@ local function RegisterToolboxPlugin()
     else
         ns:Print("EllesmereUI rejected the Toolbox settings plugin. Check the EllesmereUI error log.")
     end
-    return true
+    return registered == true
 end
+
+ns.RegisterEllesmereUIPlugin = RegisterToolboxPlugin
 
 local registrationFrame = CreateFrame("Frame")
 registrationFrame:RegisterEvent("PLAYER_LOGIN")
+registrationFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 registrationFrame:RegisterEvent("ADDON_LOADED")
 registrationFrame:SetScript("OnEvent", function(self, event, addonName)
-    if event == "PLAYER_LOGIN" or (event == "ADDON_LOADED" and addonName == "EllesmereUIOptions") then
+    if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD"
+        or (event == "ADDON_LOADED" and addonName == "EllesmereUIOptions") then
         if RegisterToolboxPlugin() then
             self:UnregisterEvent("PLAYER_LOGIN")
+            self:UnregisterEvent("PLAYER_ENTERING_WORLD")
             self:UnregisterEvent("ADDON_LOADED")
-        elseif event == "PLAYER_LOGIN" then
-            self:UnregisterEvent("PLAYER_LOGIN")
         end
     end
 end)
