@@ -2,6 +2,11 @@ local _, ns = ...
 
 local EUI, W
 
+local function GetWidgets()
+    W = W or (EllesmereUI and EllesmereUI.Widgets)
+    return W
+end
+
 local function AddModuleToggle(parent, moduleName, y)
     local module = ns.modules[moduleName]
     local _, height = W:Toggle(parent, module.title or moduleName, y,
@@ -15,6 +20,7 @@ local function AddModuleToggle(parent, moduleName, y)
 end
 
 local function BuildGeneral(_, parent, yOffset)
+    local W = GetWidgets()
     local y = yOffset
     local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_MODULES, y)
     y = y - height
@@ -25,6 +31,7 @@ local function BuildGeneral(_, parent, yOffset)
 end
 
 local function BuildHealthPourcent(_, parent, yOffset)
+    local W = GetWidgets()
     local y = yOffset
     local health = ns.modules.HealthPourcent
     local settings = function() return ns:GetModuleSettings("HealthPourcent") end
@@ -77,6 +84,7 @@ local function BuildHealthPourcent(_, parent, yOffset)
 end
 
 local function BuildAdvancedWorldMap(_, parent, yOffset)
+    local W = GetWidgets()
     local y = yOffset
     local map = ns.modules.AdvancedWorldMap
     local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
@@ -86,10 +94,13 @@ local function BuildAdvancedWorldMap(_, parent, yOffset)
         function(value) ns:SetModuleEnabled("AdvancedWorldMap", value) end,
         ns.locale.WORLD_MAP_SKIN_WARNING)
     y = y - height
+    _, height = W:SectionHeader(parent, ns.locale.WORLD_MAP_RESIZE_HINT, y)
+    y = y - height
     return math.abs(y)
 end
 
 local function BuildWarmode(_, parent, yOffset)
+    local W = GetWidgets()
     local y = yOffset
     local warmode = ns.modules.WarModeStatus
     local settings = function() return ns:GetModuleSettings("WarModeStatus") end
@@ -102,17 +113,59 @@ local function BuildWarmode(_, parent, yOffset)
         function(value) ns:SetModuleEnabled("WarModeStatus", value) end)
     y = y - height
 
+    _, height = W:SectionHeader(parent, ns.locale.WAR_MODE_LOCATIONS, y)
+    y = y - height
+
+    for _, option in ipairs({
+        { "showWindow", ns.locale.WAR_MODE_SHOW_WINDOW },
+        { "showDataBar", ns.locale.WAR_MODE_SHOW_DATABAR },
+        { "showChatButton", ns.locale.WAR_MODE_SHOW_CHAT },
+    }) do
+        local settingName, label = option[1], option[2]
+        _, height = W:Toggle(parent, label, y,
+            function() return settings()[settingName] ~= false end,
+            function(value) warmode:SetDisplayLocation(settingName, value) end)
+        y = y - height
+    end
+
+    _, height = W:SectionHeader(parent, ns.locale.WAR_MODE_WINDOW_OPTIONS, y)
+    y = y - height
+
     _, height = W:Toggle(parent, ns.locale.WAR_MODE_LOCK_SIZE, y,
         function() return settings().lockSize == true end,
         function(value) warmode:SetSizeLocked(value) end,
         ns.locale.WAR_MODE_LOCK_SIZE_TOOLTIP)
     y = y - height
 
+    _, height = W:Slider(parent, ns.locale.WAR_MODE_TEXT_SIZE, y, 8, 48, 1,
+        function() return settings().fontSize or warmode.defaults.fontSize end,
+        function(value) warmode:SetTextSize(value) end,
+        ns.locale.WAR_MODE_TEXT_SIZE_TOOLTIP)
+    y = y - height
+
+    local fontValues, fontOrder = EUI.BuildFontDropdownData()
+    _, height = W:Dropdown(parent, ns.locale.WAR_MODE_FONT, y, fontValues,
+        function() return settings().fontChoice or "__global" end,
+        function(value)
+            local selectedFont = fontValues[value]
+            warmode:SetFontChoice(value, selectedFont and selectedFont.font)
+        end,
+        fontOrder, ns.locale.WAR_MODE_FONT_TOOLTIP)
+    y = y - height
+
+    local styleValues = { normal = ns.locale.HEALTH_STYLE_NORMAL, bold = ns.locale.HEALTH_STYLE_BOLD }
+    local styleOrder = { "normal", "bold" }
+    _, height = W:Dropdown(parent, ns.locale.WAR_MODE_TEXT_STYLE, y, styleValues,
+        function() return settings().boldText and "bold" or "normal" end,
+        function(value) warmode:SetBoldText(value == "bold") end,
+        styleOrder, ns.locale.HEALTH_TEXT_STYLE_TOOLTIP)
+    y = y - height
+
     return math.abs(y)
 end
 
 local function RegisterToolboxPlugin()
-    if not ns:HasEllesmereUIPluginAPI() then
+    if type(EllesmereUI) ~= "table" or type(EllesmereUI.RegisterPlugin) ~= "function" then
         return false
     end
 

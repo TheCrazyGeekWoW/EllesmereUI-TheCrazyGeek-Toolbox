@@ -110,7 +110,9 @@ local function TryCreateButton()
         elapsed = elapsed + delta
         if elapsed < 0.1 then return end
         elapsed = 0
-        local shown = sidebar:IsShown() and sidebar:GetAlpha() > 0.03
+        local settings = ns.db and ns:GetModuleSettings("WarModeStatus") or module.defaults
+        local shown = settings.enabled ~= false and settings.showChatButton ~= false
+            and sidebar:IsShown() and sidebar:GetAlpha() > 0.03
         button:SetShown(shown)
         if shown then PaintButton() end
     end)

@@ -7,13 +7,74 @@ local module = {
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = -100 },
         size = { width = 100, height = 38 },
         lockSize = false,
+        showWindow = true,
+        showDataBar = true,
+        showChatButton = true,
+        fontSize = 14,
+        fontChoice = "__global",
+        boldText = false,
     },
 }
 
 local frame
+local titleText
 local statusText
 local resizeGrip
 local events
+local displayRefreshers = {}
+
+local function ApplyTextStyle()
+    if not (titleText and statusText) then return end
+    local settings = ns:GetModuleSettings("WarModeStatus")
+    local selectedFont = settings.fontChoice == "__global"
+        and EllesmereUI and EllesmereUI.GetFontPath and EllesmereUI.GetFontPath()
+        or settings.customFontPath or statusText:GetFont()
+    local size = settings.fontSize or module.defaults.fontSize
+    local flags = settings.boldText and "THICKOUTLINE" or ""
+    titleText:SetFont(selectedFont, math.max(9, math.floor(size * 0.75 + 0.5)), flags)
+    statusText:SetFont(selectedFont, size, flags)
+end
+
+local function RefreshDisplayLocations()
+    local settings = ns:GetModuleSettings("WarModeStatus")
+    if frame then
+        frame:SetShown(settings.enabled ~= false and settings.showWindow ~= false)
+    end
+    for _, refresh in ipairs(displayRefreshers) do
+        refresh(settings)
+    end
+end
+
+function module:RegisterDisplayRefresher(callback)
+    if type(callback) == "function" then
+        displayRefreshers[#displayRefreshers + 1] = callback
+    end
+end
+
+function module:SetDisplayLocation(settingName, enabled)
+    local allowed = { showWindow = true, showDataBar = true, showChatButton = true }
+    if not allowed[settingName] then return false end
+    ns:GetModuleSettings("WarModeStatus")[settingName] = not not enabled
+    RefreshDisplayLocations()
+    return true
+end
+
+function module:SetTextSize(size)
+    ns:GetModuleSettings("WarModeStatus").fontSize = math.max(8, math.min(48, math.floor(size + 0.5)))
+    ApplyTextStyle()
+end
+
+function module:SetFontChoice(choice, fontPath)
+    local settings = ns:GetModuleSettings("WarModeStatus")
+    settings.fontChoice = choice or "__global"
+    settings.customFontPath = settings.fontChoice == "__global" and nil or fontPath
+    ApplyTextStyle()
+end
+
+function module:SetBoldText(enabled)
+    ns:GetModuleSettings("WarModeStatus").boldText = not not enabled
+    ApplyTextStyle()
+end
 
 local function IsWarModeFeatureAvailable()
     return C_PvP and C_PvP.IsWarModeFeatureEnabled and C_PvP.IsWarModeFeatureEnabled()
@@ -182,6 +243,9 @@ function module:Enable()
     if settings.lockSize == nil then
         settings.lockSize = module.defaults.lockSize
     end
+    for _, key in ipairs({ "showWindow", "showDataBar", "showChatButton", "fontSize", "fontChoice", "boldText" }) do
+        if settings[key] == nil then settings[key] = module.defaults[key] end
+    end
 
     if not frame then
         frame = CreateFrame("Button", "EUTGTWarModeStatusFrame", UIParent, "BackdropTemplate")
@@ -221,10 +285,10 @@ function module:Enable()
             if statusText then statusText:SetWidth(math.max(60, width - 24)) end
         end)
 
-        local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        title:SetPoint("TOP", frame, "TOP", 0, -6)
-        title:SetText(ns.locale.MODULE_WAR_MODE_STATUS:upper())
-        title:SetTextColor(0.8, 0.85, 0.9)
+        titleText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        titleText:SetPoint("TOP", frame, "TOP", 0, -6)
+        titleText:SetText(ns.locale.MODULE_WAR_MODE_STATUS:upper())
+        titleText:SetTextColor(0.8, 0.85, 0.9)
 
         statusText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         statusText:SetPoint("BOTTOM", frame, "BOTTOM", 0, 6)
@@ -249,6 +313,9 @@ function module:Enable()
         frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)
     end
 
+    ApplyTextStyle()
+    RefreshDisplayLocations()
+
     if not events then
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", UpdateDisplay)
@@ -270,6 +337,7 @@ function module:Disable()
     if frame then
         frame:Hide()
     end
+    RefreshDisplayLocations()
 end
 
 ns:RegisterModule("WarModeStatus", module)

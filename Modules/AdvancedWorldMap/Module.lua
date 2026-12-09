@@ -5,16 +5,75 @@ local module = {
     defaults = {
         -- The user's EllesmereUI install already includes a World Map skin.
         enabled = false,
+        size = {},
     },
 }
 
 local requested = false
 local skinState
+local resizeGrip
 local visualCache = setmetatable({}, { __mode = "k" })
 local eventFrame = CreateFrame("Frame")
 
 local function IsInCombat()
     return InCombatLockdown and InCombatLockdown()
+end
+
+local function SaveMapSize(map)
+    local settings = ns:GetModuleSettings("AdvancedWorldMap")
+    if type(settings.size) ~= "table" then settings.size = {} end
+    settings.size.width, settings.size.height = map:GetSize()
+end
+
+local function ApplySavedMapSize(map)
+    if IsInCombat() then return end
+    local size = ns:GetModuleSettings("AdvancedWorldMap").size
+    if type(size) ~= "table" or not size.width or not size.height or map._eutgtSizeApplied then
+        return
+    end
+    if pcall(map.SetSize, map, size.width, size.height) then
+        map._eutgtSizeApplied = true
+        if type(map.OnFrameSizeChanged) == "function" then
+            pcall(map.OnFrameSizeChanged, map)
+        end
+    end
+end
+
+local function EnsureResizeGrip(map)
+    if not (map and map.SetResizable and map.SetResizeBounds and map.StartSizing) then
+        return
+    end
+    if not resizeGrip then
+        resizeGrip = CreateFrame("Button", nil, map)
+        resizeGrip:SetSize(18, 18)
+        resizeGrip:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", -3, 3)
+        resizeGrip:SetFrameLevel(map:GetFrameLevel() + 20)
+        resizeGrip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+        resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+        resizeGrip:RegisterForDrag("LeftButton")
+        resizeGrip:SetScript("OnDragStart", function()
+            if requested and not IsInCombat() then
+                pcall(map.StartSizing, map, "BOTTOMRIGHT")
+            end
+        end)
+        resizeGrip:SetScript("OnDragStop", function()
+            pcall(map.StopMovingOrSizing, map)
+            SaveMapSize(map)
+            if type(map.OnFrameSizeChanged) == "function" then
+                pcall(map.OnFrameSizeChanged, map)
+            end
+        end)
+    end
+
+    if requested and not IsInCombat() then
+        pcall(map.SetResizable, map, true)
+        pcall(map.SetMovable, map, true)
+        pcall(map.SetResizeBounds, map, 480, 320, 1800, 1200)
+        ApplySavedMapSize(map)
+        resizeGrip:Show()
+    else
+        resizeGrip:Hide()
+    end
 end
 
 local function SaveAndFadeTextures(frame, state)
@@ -56,7 +115,8 @@ local function AddPanel(frame, state, alpha)
 
     local panel = parts.panel
     if not panel then
-        panel = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+        panel = frame:CreateTexture(nil, "BACKGROUND")
+        panel:SetDrawLayer("BACKGROUND", -8)
         panel:SetAllPoints(frame)
         parts.panel = panel
     end
@@ -78,11 +138,14 @@ local function AddBorder(frame, state, thickness, alpha)
 
     if not parts.edges then
         parts.edges = {
-            frame:CreateTexture(nil, "OVERLAY", nil, 7),
-            frame:CreateTexture(nil, "OVERLAY", nil, 7),
-            frame:CreateTexture(nil, "OVERLAY", nil, 7),
-            frame:CreateTexture(nil, "OVERLAY", nil, 7),
+            frame:CreateTexture(nil, "OVERLAY"),
+            frame:CreateTexture(nil, "OVERLAY"),
+            frame:CreateTexture(nil, "OVERLAY"),
+            frame:CreateTexture(nil, "OVERLAY"),
         }
+        for _, edge in ipairs(parts.edges) do
+            edge:SetDrawLayer("OVERLAY", 7)
+        end
         parts.edges[1]:SetPoint("TOPLEFT")
         parts.edges[1]:SetPoint("TOPRIGHT")
         parts.edges[1]:SetHeight(thickness)
@@ -147,6 +210,7 @@ local function ApplySkin()
         return
     end
     if skinState then
+        EnsureResizeGrip(map)
         return
     end
 
@@ -214,6 +278,7 @@ local function ApplySkin()
 
     StyleContainer(_G.QuestScrollFrame, skinState, 0.24, 0.48)
     StyleContainer(_G.QuestMapDetailsScrollFrame, skinState, 0.24, 0.48)
+    EnsureResizeGrip(map)
 end
 
 eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
@@ -233,6 +298,8 @@ end)
 
 function module:Enable()
     requested = true
+    local settings = ns:GetModuleSettings("AdvancedWorldMap")
+    if type(settings.size) ~= "table" then settings.size = {} end
     if IsAddOnLoaded and IsAddOnLoaded("EllesmereUIBlizzardSkin") then
         ns:Print(ns.locale.WORLD_MAP_SKIN_WARNING)
     end
@@ -241,6 +308,7 @@ end
 
 function module:Disable()
     requested = false
+    if resizeGrip then resizeGrip:Hide() end
     eventFrame:UnregisterEvent("ADDON_LOADED")
     if IsInCombat() then
         eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")

@@ -25,6 +25,16 @@ local function RefreshDataObject()
     if not dataObject then
         return
     end
+    local settings = ns.db and ns:GetModuleSettings("WarModeStatus") or module.defaults
+    if settings.enabled == false or settings.showDataBar == false then
+        dataObject.text = nil
+        dataObject.label = nil
+        dataObject.icon = nil
+        return
+    end
+
+    dataObject.label = ns.locale.WAR_MODE_CHAT_BUTTON
+    dataObject.icon = "Interface\\Icons\\ui_warmode"
     local available = C_PvP and C_PvP.IsWarModeFeatureEnabled and C_PvP.IsWarModeFeatureEnabled()
     local status
     if not available then
@@ -41,6 +51,8 @@ local function RefreshDataObject()
     end
     dataObject.text = string.format(ns.locale.WAR_MODE_BAR_TEXT, status)
 end
+
+module:RegisterDisplayRefresher(RefreshDataObject)
 
 dataObject.OnClick = function(_, button)
     if button == "LeftButton" then
