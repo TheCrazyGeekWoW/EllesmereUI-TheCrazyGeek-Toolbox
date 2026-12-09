@@ -5,7 +5,7 @@ local module = {
     defaults = {
         enabled = true,
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = -100 },
-        size = { width = 210, height = 58 },
+        size = { width = 100, height = 38 },
         lockSize = false,
     },
 }
@@ -83,35 +83,18 @@ local function ToggleWarMode()
         return false
     end
 
-    local desired = C_PvP.IsWarModeDesired()
-    local newDesired = not desired
-    if not C_PvP.CanToggleWarMode(newDesired) then
-        local message = C_PvP.CanToggleWarModeInArea()
-            and ns.locale.WAR_MODE_CANT_TOGGLE_NOW
-            or ns.locale.WAR_MODE_CANT_TOGGLE_AREA
-        ns:Print(message)
-        return false
+    -- Blizzard's PvP toggle API is restricted for addons. Follow the same
+    -- supported route used by ElvUI: open the player spells frame on the tab
+    -- containing the Blizzard War Mode control.
+    local microButton = _G.PlayerSpellsMicroButton
+    local suggestedTab = microButton and microButton.suggestedTab
+    if type(TogglePlayerSpellsFrame) == "function" and suggestedTab then
+        TogglePlayerSpellsFrame(suggestedTab)
+        return true
     end
 
-    -- Use Blizzard's native toggle action. It applies the same area and rest
-    -- restrictions as the PvP UI and the /run C_PvP.ToggleWarMode() command.
-    local success, errorMessage
-    if type(C_PvP.ToggleWarMode) == "function" then
-        success, errorMessage = pcall(C_PvP.ToggleWarMode)
-    else
-        success, errorMessage = false, "C_PvP.ToggleWarMode is unavailable"
-    end
-    if not success then
-        ns:Print(string.format(ns.locale.WAR_MODE_TOGGLE_FAILED, tostring(errorMessage or "API unavailable")))
-        return false
-    end
-    C_Timer.After(1, function()
-        UpdateDisplay()
-        if IsWarModeFeatureAvailable() and C_PvP.IsWarModeDesired() == desired then
-            ns:Print(ns.locale.WAR_MODE_TOGGLE_NO_CHANGE)
-        end
-    end)
-    return true
+    ns:Print(ns.locale.WAR_MODE_OPEN_TALENTS_FAILED)
+    return false
 end
 
 function module:Toggle()
@@ -162,6 +145,12 @@ function module:Enable()
     end
     if type(settings.size) ~= "table" then
         settings.size = {}
+    end
+    -- Replace the former shipped default while preserving sizes the player
+    -- explicitly chose.
+    if settings.size.width == 210 and settings.size.height == 58 then
+        settings.size.width = module.defaults.size.width
+        settings.size.height = module.defaults.size.height
     end
     for key, value in pairs(module.defaults.size) do
         if settings.size[key] == nil then
