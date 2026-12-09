@@ -8,6 +8,9 @@ local module = {
         size = { width = 72, height = 36 },
         showFrame = true,
         boldText = true,
+        lockSize = false,
+        fontSize = 18,
+        fontChoice = "__global",
     },
 }
 
@@ -86,7 +89,18 @@ local function ApplyAppearance()
     frame:SetBackdropBorderColor(0.15, 0.65, 0.95, borderAlpha)
 
     if valueText and fontPath and fontHeight then
-        valueText:SetFont(fontPath, fontHeight, settings.boldText and "THICKOUTLINE" or (fontFlags or ""))
+        local selectedFont = settings.fontChoice == "__global"
+            and EllesmereUI and EllesmereUI.GetFontPath and EllesmereUI.GetFontPath()
+            or settings.customFontPath or fontPath
+        valueText:SetFont(selectedFont, settings.fontSize or fontHeight,
+            settings.boldText and "THICKOUTLINE" or (fontFlags or ""))
+    end
+
+    if resizeGrip then
+        resizeGrip:SetShown(settings.lockSize ~= true)
+    end
+    if frame then
+        frame:SetResizable(settings.lockSize ~= true)
     end
 end
 
@@ -122,6 +136,15 @@ function module:Enable()
     end
     if settings.boldText == nil then
         settings.boldText = module.defaults.boldText
+    end
+    if settings.lockSize == nil then
+        settings.lockSize = module.defaults.lockSize
+    end
+    if settings.fontSize == nil then
+        settings.fontSize = module.defaults.fontSize
+    end
+    if settings.fontChoice == nil then
+        settings.fontChoice = module.defaults.fontChoice
     end
     if not frame then
         frame = CreateFrame("Frame", "EUTGTHealthPourcentFrame", UIParent, "BackdropTemplate")
@@ -177,7 +200,9 @@ function module:Enable()
         resizeGrip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
         resizeGrip:RegisterForDrag("LeftButton")
         resizeGrip:SetScript("OnDragStart", function()
-            frame:StartSizing("BOTTOMRIGHT")
+            if not ns:GetModuleSettings("HealthPourcent").lockSize then
+                frame:StartSizing("BOTTOMRIGHT")
+            end
         end)
         resizeGrip:SetScript("OnDragStop", function()
             frame:StopMovingOrSizing()
@@ -211,6 +236,25 @@ function module:SetBoldText(enabled)
     settings.boldText = not not enabled
     ApplyAppearance()
     UpdateDisplay()
+end
+
+function module:SetTextSize(size)
+    local settings = ns:GetModuleSettings("HealthPourcent")
+    settings.fontSize = math.max(8, math.min(48, math.floor(size + 0.5)))
+    ApplyAppearance()
+end
+
+function module:SetFontChoice(choice, fontPathValue)
+    local settings = ns:GetModuleSettings("HealthPourcent")
+    settings.fontChoice = choice or "__global"
+    settings.customFontPath = settings.fontChoice == "__global" and nil or fontPathValue
+    ApplyAppearance()
+end
+
+function module:SetSizeLocked(locked)
+    local settings = ns:GetModuleSettings("HealthPourcent")
+    settings.lockSize = not not locked
+    ApplyAppearance()
 end
 
 function module:Disable()

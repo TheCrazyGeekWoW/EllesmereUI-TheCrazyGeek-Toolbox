@@ -43,10 +43,34 @@ local function BuildHealthPourcent(_, parent, yOffset)
         ns.locale.HEALTH_SHOW_FRAME_TOOLTIP)
     y = y - height
 
-    _, height = W:Toggle(parent, ns.locale.HEALTH_BOLD_TEXT, y,
-        function() return settings().boldText == true end,
-        function(value) health:SetBoldText(value) end,
-        ns.locale.HEALTH_BOLD_TEXT_TOOLTIP)
+    _, height = W:Slider(parent, ns.locale.HEALTH_TEXT_SIZE, y, 8, 48, 1,
+        function() return settings().fontSize or health.defaults.fontSize end,
+        function(value) health:SetTextSize(value) end,
+        ns.locale.HEALTH_TEXT_SIZE_TOOLTIP)
+    y = y - height
+
+    _, height = W:Toggle(parent, ns.locale.HEALTH_LOCK_SIZE, y,
+        function() return settings().lockSize == true end,
+        function(value) health:SetSizeLocked(value) end,
+        ns.locale.HEALTH_LOCK_SIZE_TOOLTIP)
+    y = y - height
+
+    local fontValues, fontOrder = EUI.BuildFontDropdownData()
+    _, height = W:Dropdown(parent, ns.locale.HEALTH_FONT, y, fontValues,
+        function() return settings().fontChoice or "__global" end,
+        function(value)
+            local selectedFont = fontValues[value]
+            health:SetFontChoice(value, selectedFont and selectedFont.font)
+        end,
+        fontOrder, ns.locale.HEALTH_FONT_TOOLTIP)
+    y = y - height
+
+    local styleValues = { normal = ns.locale.HEALTH_STYLE_NORMAL, bold = ns.locale.HEALTH_STYLE_BOLD }
+    local styleOrder = { "normal", "bold" }
+    _, height = W:Dropdown(parent, ns.locale.HEALTH_TEXT_STYLE, y, styleValues,
+        function() return settings().boldText and "bold" or "normal" end,
+        function(value) health:SetBoldText(value == "bold") end,
+        styleOrder, ns.locale.HEALTH_TEXT_STYLE_TOOLTIP)
     y = y - height
 
     return math.abs(y)
