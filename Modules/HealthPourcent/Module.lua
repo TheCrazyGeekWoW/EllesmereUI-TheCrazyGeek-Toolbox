@@ -13,6 +13,25 @@ local frame
 local valueText
 local resizeGrip
 local events
+local healthColorCurve
+
+local function GetHealthColorCurve()
+    if healthColorCurve then
+        return healthColorCurve
+    end
+    if not (C_CurveUtil and C_CurveUtil.CreateColorCurve and Enum and Enum.LuaCurveType) then
+        return nil
+    end
+
+    local curve = C_CurveUtil.CreateColorCurve()
+    curve:SetType(Enum.LuaCurveType.Step)
+    curve:AddPoint(0.0, CreateColor(1, 0.2, 0.2, 1))
+    curve:AddPoint(0.2, CreateColor(1, 0.55, 0, 1))
+    curve:AddPoint(0.4, CreateColor(1, 1, 1, 1))
+    curve:AddPoint(1.0, CreateColor(1, 1, 1, 1))
+    healthColorCurve = curve
+    return curve
+end
 
 local function UpdateDisplay()
     if not frame then
@@ -27,17 +46,17 @@ local function UpdateDisplay()
     frame:Show()
     local curve = CurveConstants and CurveConstants.ScaleTo100
     local percent = UnitHealthPercent("target", true, curve)
-    if percent then
-        valueText:SetFormattedText("%.0f%%", percent)
-        if percent >= 40 then
-            valueText:SetTextColor(1, 1, 1)
-        elseif percent >= 20 then
-            valueText:SetTextColor(1, 0.55, 0)
+    valueText:SetFormattedText("%.0f%%", percent)
+
+    local colorCurve = GetHealthColorCurve()
+    if colorCurve then
+        local success, color = pcall(UnitHealthPercent, "target", true, colorCurve)
+        if success and color and color.GetRGB then
+            valueText:SetTextColor(color:GetRGB())
         else
-            valueText:SetTextColor(1, 0.2, 0.2)
+            valueText:SetTextColor(1, 1, 1)
         end
     else
-        valueText:SetText("--%")
         valueText:SetTextColor(1, 1, 1)
     end
 end
