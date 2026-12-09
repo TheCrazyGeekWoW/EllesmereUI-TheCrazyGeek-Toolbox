@@ -13,6 +13,7 @@ local requested = false
 local skinState
 local resizeGrip
 local resizeDrag
+local applyingMapSize
 local visualCache = setmetatable({}, { __mode = "k" })
 local eventFrame = CreateFrame("Frame")
 
@@ -62,7 +63,9 @@ local function ApplyMapSize(map, width, height, left, top)
         map:ClearAllPoints()
         map:SetPoint("TOPLEFT", UIParent, "TOPLEFT", left, -top)
     end
+    applyingMapSize = true
     local success = pcall(map.SetSize, map, width, height)
+    applyingMapSize = nil
     return success, left, top
 end
 
@@ -70,8 +73,19 @@ local function ApplySavedMapSize(map)
     if IsInCombat() then return end
     local size = ns:GetModuleSettings("AdvancedWorldMap").size
     if type(size) ~= "table" or not size.width or not size.height then return end
-    if ApplyMapSize(map, size.width, size.height) and type(map.OnFrameSizeChanged) == "function" then
-        pcall(map.OnFrameSizeChanged, map)
+    ApplyMapSize(map, size.width, size.height)
+end
+
+local function ScheduleSavedMapSize(map)
+    if not map or not C_Timer or not C_Timer.After then return end
+    map._eutgtSizeApplyGeneration = (map._eutgtSizeApplyGeneration or 0) + 1
+    local generation = map._eutgtSizeApplyGeneration
+    for _, delay in ipairs({ 0.1, 0.5, 1.25 }) do
+        C_Timer.After(delay, function()
+            if requested and map._eutgtSizeApplyGeneration == generation and map:IsShown() then
+                ApplySavedMapSize(map)
+            end
+        end)
     end
 end
 
@@ -131,15 +145,15 @@ local function EnsureResizeGrip(map)
             resizeDrag = nil
             resizeGrip:SetScript("OnUpdate", nil)
             SaveMapSize(map)
-            if type(map.OnFrameSizeChanged) == "function" then
-                pcall(map.OnFrameSizeChanged, map)
-            end
         end)
         map:HookScript("OnShow", function()
             if not requested then return end
-            C_Timer.After(0.15, function()
-                if requested and map:IsShown() then ApplySavedMapSize(map) end
-            end)
+            ScheduleSavedMapSize(map)
+        end)
+        map:HookScript("OnSizeChanged", function()
+            if requested and not applyingMapSize and not resizeDrag then
+                ScheduleSavedMapSize(map)
+            end
         end)
     end
 
@@ -164,9 +178,6 @@ function module:SetMapSize(width, height)
     if not map or not map.SetSize then return true end
     local success = ApplyMapSize(map, width, height)
     if not success then return false end
-    if type(map.OnFrameSizeChanged) == "function" then
-        pcall(map.OnFrameSizeChanged, map)
-    end
     return true
 end
 
@@ -387,8 +398,16 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
         else
             RestoreSkin()
         end
+    elseif requested and (event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or event == "WORLD_MAP_OPEN") then
+        local map = _G.WorldMapFrame
+        if map and map:IsShown() then
+            ScheduleSavedMapSize(map)
+        end
     end
 end)
+eventFrame:RegisterEvent("PLAYER_LOGIN")
+eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+eventFrame:RegisterEvent("WORLD_MAP_OPEN")
 
 function module:Enable()
     requested = true
@@ -398,6 +417,8 @@ function module:Enable()
         ns:Print(ns.locale.WORLD_MAP_SKIN_WARNING)
     end
     ApplySkin()
+    local map = _G.WorldMapFrame
+    if map and map:IsShown() then ScheduleSavedMapSize(map) end
 end
 
 function module:Disable()
