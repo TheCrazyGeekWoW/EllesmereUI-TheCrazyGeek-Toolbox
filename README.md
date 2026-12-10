@@ -54,7 +54,7 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 
 In the French interface, the account achievement score row is labeled **Hauts faits**.
 
-To display the tracker in EllesmereUI DataBars, enable **Show Collection Tracker in DataBars**, add a **Broker Plugin** block, and select **TheCrazyGeek Toolbox: Collection Tracker**. The integration retries registration when LibDataBroker becomes available.
+To display collection counts in EllesmereUI DataBars, enable **Show Collection Tracker in DataBars** and add a **Broker Plugin** block. Select **TheCrazyGeek Toolbox: Collection Tracker** for all enabled categories, **TheCrazyGeek Toolbox: Mounts** for a mount-only block, or **TheCrazyGeek Toolbox: Pets** for a pet-only block. Add both individual sources to show mounts and pets separately. The maximum-count option controls whether each count includes its maximum. The integration retries registration when LibDataBroker becomes available.
 
 The standalone Collection Tracker window has separate color settings for its title, collection labels, and numbers. Each can use the default, a custom color, or the character's class color. Its thin border can be shown or hidden and use a default, custom, or class color. Its collection rows are vertically centered in the window.
 

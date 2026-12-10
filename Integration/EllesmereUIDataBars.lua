@@ -65,24 +65,63 @@ local function InitializeDataBarsIntegration()
             })
         end
 
+        local categorySources = {
+            { key = "Mounts", name = "TheCrazyGeek Toolbox: Mounts", icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
+            { key = "Pets", name = "TheCrazyGeek Toolbox: Pets", icon = "Interface\\Icons\\INV_Pet_BattlePetTraining" },
+        }
+        local categoryDataObjects = {}
+        for _, source in ipairs(categorySources) do
+            local categoryDataObject = LDB:GetDataObjectByName(source.name)
+            if not categoryDataObject then
+                categoryDataObject = LDB:NewDataObject(source.name, {
+                    type = "data source",
+                    label = source.key == "Mounts" and ns.locale.COLLECTION_TRACKER_MOUNTS
+                        or ns.locale.COLLECTION_TRACKER_PETS,
+                    text = "...",
+                    icon = source.icon,
+                })
+            end
+            categoryDataObjects[source.key] = { object = categoryDataObject, source = source }
+        end
+
         local function RefreshCollectionDataObject()
             local settings = ns.db and ns:GetModuleSettings("CollectionTracker") or collectionModule.defaults
             if settings.enabled == false or settings.showDataBar == false then
-                collectionDataObject.text = nil
-                collectionDataObject.label = nil
-                collectionDataObject.icon = nil
+                collectionDataObject.text, collectionDataObject.label, collectionDataObject.icon = nil, nil, nil
+                for _, entry in pairs(categoryDataObjects) do
+                    entry.object.text, entry.object.label, entry.object.icon = nil, nil, nil
+                end
                 return
             end
 
             collectionDataObject.label = ns.locale.MODULE_COLLECTION_TRACKER
             collectionDataObject.icon = "Interface\\Icons\\Achievement_Quests_Completed_08"
             collectionDataObject.text = collectionModule:GetSummaryText()
+
+            for category, entry in pairs(categoryDataObjects) do
+                local label, text = collectionModule:GetCategoryDataBarText(category)
+                if label and text then
+                    entry.object.label = label
+                    entry.object.icon = entry.source.icon
+                    entry.object.text = text
+                else
+                    entry.object.text, entry.object.label, entry.object.icon = nil, nil, nil
+                end
+            end
         end
 
         collectionModule:RegisterDataRefresher(RefreshCollectionDataObject)
         collectionDataObject.OnTooltipShow = function(tooltip)
             tooltip:SetText(ns.locale.MODULE_COLLECTION_TRACKER)
             tooltip:AddLine(collectionModule:GetSummaryText(), 0.8, 0.85, 0.9, true)
+        end
+        for category, entry in pairs(categoryDataObjects) do
+            local categoryKey, categoryEntry = category, entry
+            categoryEntry.object.OnTooltipShow = function(tooltip)
+                local label, text = collectionModule:GetCategoryDataBarText(categoryKey)
+                tooltip:SetText(label or categoryEntry.source.name)
+                if text then tooltip:AddLine(text, 0.8, 0.85, 0.9, true) end
+            end
         end
         RefreshCollectionDataObject()
     end

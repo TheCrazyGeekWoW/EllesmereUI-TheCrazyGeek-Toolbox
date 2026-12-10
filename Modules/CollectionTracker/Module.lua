@@ -314,6 +314,20 @@ function module:GetSummaryText()
     return table.concat(segments, "  |  ")
 end
 
+function module:GetCategoryDataBarText(category)
+    local settingNames = { Mounts = "showMounts", Pets = "showPets" }
+    local labels = { Mounts = ns.locale.COLLECTION_TRACKER_MOUNTS, Pets = ns.locale.COLLECTION_TRACKER_PETS }
+    local settingName = settingNames[category]
+    if not settingName then return nil end
+
+    local settings = ns.db and ns:GetModuleSettings("CollectionTracker") or module.defaults
+    if settings.enabled == false or settings.showDataBar == false or settings[settingName] == false then
+        return nil
+    end
+
+    return labels[category], FormatCount(currentCounts[category], settings.showMaximum ~= false)
+end
+
 function module:SetDisplayLocation(settingName, enabled)
     if settingName ~= "showWindow" and settingName ~= "showDataBar" then return false end
     ns:GetModuleSettings("CollectionTracker")[settingName] = not not enabled
