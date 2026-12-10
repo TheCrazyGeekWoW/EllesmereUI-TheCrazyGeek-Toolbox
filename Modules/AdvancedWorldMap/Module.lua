@@ -106,7 +106,8 @@ local function EnsureResizeGrip(map)
             edgeSize = 1,
         })
         resizeGrip:SetBackdropColor(0.015, 0.035, 0.05, 0.95)
-        resizeGrip:SetBackdropBorderColor(0.08, 0.78, 1, 1)
+        local classR, classG, classB = ns.WindowAppearance:GetClassColorRGB()
+        resizeGrip:SetBackdropBorderColor(classR, classG, classB, 1)
         resizeGrip:SetAlpha(1)
         local gripIcon = resizeGrip:CreateTexture(nil, "OVERLAY")
         gripIcon:SetSize(20, 20)
@@ -267,7 +268,8 @@ local function AddBorder(frame, state, thickness, alpha)
     end
 
     for _, texture in ipairs(parts.edges) do
-        texture:SetColorTexture(0.02, 0.72, 0.94, alpha or 0.78)
+        local classR, classG, classB = ns.WindowAppearance:GetClassColorRGB()
+        texture:SetColorTexture(classR, classG, classB, alpha or 0.78)
         texture:Show()
         state.textures[#state.textures + 1] = texture
     end
