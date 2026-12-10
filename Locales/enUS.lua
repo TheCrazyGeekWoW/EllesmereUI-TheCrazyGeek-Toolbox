@@ -48,6 +48,7 @@ ns.locale = {
     COLLECTION_TRACKER_LOCATIONS = "DISPLAY LOCATIONS",
     COLLECTION_TRACKER_SHOW_WINDOW = "Show the Collection Tracker window",
     COLLECTION_TRACKER_SHOW_DATABAR = "Show Collection Tracker in DataBars",
+    COLLECTION_TRACKER_SHOW_TITLE = "Show the Collection Tracker window title",
     COLLECTION_TRACKER_DATABAR_TOOLTIP = "Add a Broker Plugin block in EllesmereUI DataBars and select TheCrazyGeek Toolbox: Collection Tracker.",
     COLLECTION_TRACKER_SHOW_MAXIMUM = "Show maximum collection counts",
     COLLECTION_TRACKER_SHOW_MAXIMUM_TOOLTIP = "Show each count as collected / maximum in both the window and the DataBars plugin.",

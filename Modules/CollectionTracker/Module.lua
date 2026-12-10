@@ -7,6 +7,7 @@ local module = {
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 190 },
         showWindow = true,
         showDataBar = true,
+        showTitle = true,
         showMaximum = true,
         showMounts = true,
         showPets = true,
@@ -167,9 +168,11 @@ local function ApplyLayout()
     end
 
     frame:SetWidth(WINDOW_WIDTH)
-    frame:SetHeight(34 + #visibleRows * 21)
+    local showTitle = settings.showTitle ~= false
+    titleText:SetShown(showTitle)
+    frame:SetHeight((showTitle and 34 or 17) + #visibleRows * 21)
     for index, row in ipairs(visibleRows) do
-        local y = -29 - (index - 1) * 21
+        local y = (showTitle and -29 or -12) - (index - 1) * 21
         row.label:ClearAllPoints()
         row.label:SetPoint("LEFT", frame, "TOPLEFT", 10, y)
         row.count:ClearAllPoints()
@@ -301,6 +304,11 @@ end
 function module:SetShowMaximum(enabled)
     ns:GetModuleSettings("CollectionTracker").showMaximum = not not enabled
     UpdateCounts()
+end
+
+function module:SetTitleVisible(enabled)
+    ns:GetModuleSettings("CollectionTracker").showTitle = not not enabled
+    ApplyLayout()
 end
 
 function module:SetCategoryVisible(settingName, visible)

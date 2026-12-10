@@ -244,6 +244,11 @@ local function BuildCollectionTracker(_, parent, yOffset)
         y = y - height
     end
 
+    _, height = W:Toggle(parent, ns.locale.COLLECTION_TRACKER_SHOW_TITLE, y,
+        function() return settings().showTitle ~= false end,
+        function(value) tracker:SetTitleVisible(value) end)
+    y = y - height
+
     _, height = W:Toggle(parent, ns.locale.COLLECTION_TRACKER_SHOW_MAXIMUM, y,
         function() return settings().showMaximum ~= false end,
         function(value) tracker:SetShowMaximum(value) end,
