@@ -14,7 +14,7 @@ local function AddColorPicker(parent, labelText, y, getColor, setColor)
 
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(48, 22)
-    button:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, y - 1)
+    button:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -32, y - 1)
     button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     button:SetBackdropBorderColor(0.65, 0.65, 0.72, 1)
     local function RefreshSwatch()

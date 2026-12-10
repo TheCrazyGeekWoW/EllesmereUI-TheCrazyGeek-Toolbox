@@ -30,6 +30,8 @@ No other modules are part of the roadmap.
 
 Window appearance settings include the text color, class-color selection, and the original thin window border with configurable color. The original health-percentage threshold colors remain available as the default text mode; choose a custom color or the character's class color to replace them.
 
+Custom color swatches are inset within the settings panel so they remain inside its visible frame.
+
 Displays the target's health percentage in a compact 72 × 36 pixel window, sized to fit values such as **100%**. The text is bold by default. A native WoW color curve keeps the text white at 40% and above, orange from 20% to below 40%, and red below 20%, including when target health is restricted during combat. The EllesmereUI Toolbox settings control text size (8–48), font, normal/bold style, window resizing lock, position lock, and the background/border. Drag the lower-right corner to resize it up to 320 × 160 pixels; its chosen size is saved. Hold **Shift and drag** to move the window; its position is saved. **Lock Health window position** prevents moving it. It does not change text on Blizzard or EllesmereUI unit frames.
 
 ### Advanced World Map
