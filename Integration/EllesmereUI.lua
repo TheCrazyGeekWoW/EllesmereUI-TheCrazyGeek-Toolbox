@@ -47,8 +47,13 @@ local function AddColorPicker(parent, labelText, y, getColor, setColor)
         end
     end)
     RefreshSwatch()
-    return 32
+    return 32, function(shown)
+        label:SetShown(shown)
+        button:SetShown(shown)
+    end
 end
+
+local AddWindowBorderOptions
 
 local function AddWindowAppearanceOptions(parent, y, window, settings, defaultMode, includeThresholds)
     local W = GetWidgets()
@@ -71,33 +76,93 @@ local function AddWindowAppearanceOptions(parent, y, window, settings, defaultMo
         order = { "default", "class", "custom" }
     end
 
+    local setTextPickerShown
     _, height = W:Dropdown(parent, ns.locale.WINDOW_TEXT_COLOR, y, modes,
         function() return settings().textColorMode or defaultMode end,
-        function(value) window:SetTextColorMode(value) end, order)
+        function(value)
+            window:SetTextColorMode(value)
+            setTextPickerShown(value == "custom")
+        end, order)
     y = y - height
-    y = y - AddColorPicker(parent, ns.locale.WINDOW_CUSTOM_TEXT_COLOR, y,
+    local pickerHeight
+    pickerHeight, setTextPickerShown = AddColorPicker(parent, ns.locale.WINDOW_CUSTOM_TEXT_COLOR, y,
         function() return settings().textColor end,
         function(color) window:SetTextColor(color) end)
+    setTextPickerShown(settings().textColorMode == "custom")
+    y = y - pickerHeight
 
-    _, height = W:Toggle(parent, ns.locale.WINDOW_SHOW_GLOW, y,
-        function() return settings().showGlow ~= false end,
-        function(value) window:SetGlowVisible(value) end)
+    y = AddWindowBorderOptions(parent, y, window, settings)
+    return y
+end
+
+AddWindowBorderOptions = function(parent, y, window, settings)
+    local W = GetWidgets()
+    local _, height = W:SectionHeader(parent, ns.locale.WINDOW_BORDER_OPTIONS, y)
     y = y - height
 
-    local glowModes = {
+    _, height = W:Toggle(parent, ns.locale.WINDOW_SHOW_BORDER, y,
+        function() return settings().showBorder ~= false end,
+        function(value) window:SetBorderVisible(value) end)
+    y = y - height
+
+    local setBorderPickerShown
+    local borderModes = {
         default = ns.locale.WINDOW_COLOR_DEFAULT,
         class = ns.locale.WINDOW_COLOR_CLASS,
         custom = ns.locale.WINDOW_COLOR_CUSTOM,
     }
-    local glowOrder = { "default", "class", "custom" }
-    _, height = W:Dropdown(parent, ns.locale.WINDOW_GLOW_COLOR, y, glowModes,
-        function() return settings().glowColorMode or "default" end,
-        function(value) window:SetGlowColorMode(value) end, glowOrder)
+    local borderOrder = { "default", "class", "custom" }
+    _, height = W:Dropdown(parent, ns.locale.WINDOW_BORDER_COLOR, y, borderModes,
+        function() return settings().borderColorMode or "default" end,
+        function(value)
+            window:SetBorderColorMode(value)
+            setBorderPickerShown(value == "custom")
+        end, borderOrder)
     y = y - height
-    y = y - AddColorPicker(parent, ns.locale.WINDOW_CUSTOM_GLOW_COLOR, y,
-        function() return settings().glowColor end,
-        function(color) window:SetGlowColor(color) end)
+    local borderHeight
+    borderHeight, setBorderPickerShown = AddColorPicker(parent, ns.locale.WINDOW_CUSTOM_BORDER_COLOR, y,
+        function() return settings().borderColor end,
+        function(color) window:SetBorderColor(color) end)
+    setBorderPickerShown(settings().borderColorMode == "custom")
+    y = y - borderHeight
     return y
+end
+
+local function AddCollectionTextColor(parent, y, tracker, settings, key, label)
+    local W = GetWidgets()
+    local modes = {
+        default = ns.locale.WINDOW_COLOR_DEFAULT,
+        class = ns.locale.WINDOW_COLOR_CLASS,
+        custom = ns.locale.WINDOW_COLOR_CUSTOM,
+    }
+    local order = { "default", "class", "custom" }
+    local modeKey, colorKey = key .. "ColorMode", key .. "Color"
+    local setPickerShown
+    local _, height = W:Dropdown(parent, label, y, modes,
+        function() return settings()[modeKey] or "default" end,
+        function(value)
+            tracker["Set" .. key:sub(1, 1):upper() .. key:sub(2) .. "ColorMode"](tracker, value)
+            setPickerShown(value == "custom")
+        end, order)
+    y = y - height
+    local pickerHeight
+    pickerHeight, setPickerShown = AddColorPicker(parent, ns.locale.WINDOW_CUSTOM_TEXT_COLOR, y,
+        function() return settings()[colorKey] end,
+        function(color)
+            tracker["Set" .. key:sub(1, 1):upper() .. key:sub(2) .. "Color"](tracker, color)
+        end)
+    setPickerShown(settings()[modeKey] == "custom")
+    return y - pickerHeight
+end
+
+local function BuildCollectionAppearance(parent, y, tracker, settings)
+    local W = GetWidgets()
+    local _, height = W:SectionHeader(parent, ns.locale.COLLECTION_TRACKER_TEXT_COLORS, y)
+    y = y - height
+    y = AddCollectionTextColor(parent, y, tracker, settings, "title", ns.locale.COLLECTION_TRACKER_TITLE_COLOR)
+    y = AddCollectionTextColor(parent, y, tracker, settings, "label", ns.locale.COLLECTION_TRACKER_LABEL_COLOR)
+    y = AddCollectionTextColor(parent, y, tracker, settings, "number", ns.locale.COLLECTION_TRACKER_NUMBER_COLOR)
+    return AddWindowBorderOptions(parent, y, tracker, settings)
 end
 
 local function AddModuleToggle(parent, moduleName, y)
@@ -380,7 +445,7 @@ local function BuildCollectionTracker(_, parent, yOffset)
         styleOrder)
     y = y - height
 
-    y = AddWindowAppearanceOptions(parent, y, tracker, settings, "default", false)
+    y = BuildCollectionAppearance(parent, y, tracker, settings)
 
     return math.abs(y)
 end

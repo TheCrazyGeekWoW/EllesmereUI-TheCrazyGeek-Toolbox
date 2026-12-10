@@ -17,11 +17,15 @@ local module = {
         fontSize = 14,
         fontChoice = "__global",
         boldText = false,
-        textColorMode = "default",
-        textColor = { r = 1, g = 1, b = 1 },
-        showGlow = true,
-        glowColorMode = "custom",
-        glowColor = { r = 0.02, g = 0.72, b = 0.94 },
+        titleColorMode = "default",
+        titleColor = { r = 0.8, g = 0.85, b = 0.9 },
+        labelColorMode = "default",
+        labelColor = { r = 0.92, g = 0.94, b = 0.98 },
+        numberColorMode = "default",
+        numberColor = { r = 0.25, g = 0.82, b = 1 },
+        showBorder = true,
+        borderColorMode = "custom",
+        borderColor = { r = 0.02, g = 0.72, b = 0.94 },
     },
 }
 
@@ -158,9 +162,10 @@ local function ApplyTextStyle()
         row.label:SetFont(selectedFont, size, flags)
         row.count:SetFont(selectedFont, size, flags)
     end
-    ns.WindowAppearance:ApplyTextColor(settings, { titleText })
+    ns.WindowAppearance:ApplyTextColor(settings, { titleText }, "title")
     for _, row in pairs(rows) do
-        ns.WindowAppearance:ApplyTextColor(settings, { row.label, row.count })
+        ns.WindowAppearance:ApplyTextColor(settings, { row.label }, "label")
+        ns.WindowAppearance:ApplyTextColor(settings, { row.count }, "number")
     end
 end
 
@@ -182,9 +187,14 @@ local function ApplyLayout()
     frame:SetWidth(WINDOW_WIDTH)
     local showTitle = settings.showTitle ~= false
     titleText:SetShown(showTitle)
-    frame:SetHeight((showTitle and 34 or 17) + #visibleRows * 21)
+    local frameHeight = (showTitle and 34 or 17) + #visibleRows * 21
+    frame:SetHeight(frameHeight)
+    local rowAreaTop = showTitle and 25 or 5
+    local bottomPadding = 5
+    local availableHeight = frameHeight - rowAreaTop - bottomPadding
+    local verticalPadding = math.max(0, (availableHeight - #visibleRows * 21) / 2)
     for index, row in ipairs(visibleRows) do
-        local y = (showTitle and -29 or -12) - (index - 1) * 21
+        local y = -(rowAreaTop + verticalPadding + 10.5) - (index - 1) * 21
         row.label:ClearAllPoints()
         row.label:SetPoint("LEFT", frame, "TOPLEFT", 10, y)
         row.count:ClearAllPoints()
@@ -237,8 +247,7 @@ local function CreateWindow(settings)
         edgeSize = 1,
     })
     frame:SetBackdropColor(0.035, 0.04, 0.045, 0.92)
-    ns.WindowAppearance:ApplyGlow(frame, settings, 0.02, 0.72, 0.94)
-    ns.WindowAppearance:Attach(frame)
+    ns.WindowAppearance:ApplyBorder(frame, settings, 0.02, 0.72, 0.94, true, 0.85)
     frame:SetScript("OnDragStart", function(self)
         if not settings.lockPosition and IsShiftKeyDown() then self:StartMoving() end
     end)
@@ -355,18 +364,27 @@ function module:SetBoldText(enabled)
     ApplyTextStyle()
 end
 
-local function ApplyColorSetting(key, value)
+local function ApplyTextSetting(key, value)
     local settings = ns:GetModuleSettings("CollectionTracker")
     settings[key] = value
     ApplyTextStyle()
-    ns.WindowAppearance:ApplyGlow(frame, settings, 0.02, 0.72, 0.94)
 end
 
-function module:SetTextColorMode(mode) ApplyColorSetting("textColorMode", mode) end
-function module:SetTextColor(color) ApplyColorSetting("textColor", color) end
-function module:SetGlowVisible(visible) ApplyColorSetting("showGlow", not not visible) end
-function module:SetGlowColorMode(mode) ApplyColorSetting("glowColorMode", mode) end
-function module:SetGlowColor(color) ApplyColorSetting("glowColor", color) end
+local function ApplyBorderSetting(key, value)
+    local settings = ns:GetModuleSettings("CollectionTracker")
+    settings[key] = value
+    ns.WindowAppearance:ApplyBorder(frame, settings, 0.02, 0.72, 0.94, true, 0.85)
+end
+
+function module:SetTitleColorMode(mode) ApplyTextSetting("titleColorMode", mode) end
+function module:SetTitleColor(color) ApplyTextSetting("titleColor", color) end
+function module:SetLabelColorMode(mode) ApplyTextSetting("labelColorMode", mode) end
+function module:SetLabelColor(color) ApplyTextSetting("labelColor", color) end
+function module:SetNumberColorMode(mode) ApplyTextSetting("numberColorMode", mode) end
+function module:SetNumberColor(color) ApplyTextSetting("numberColor", color) end
+function module:SetBorderVisible(visible) ApplyBorderSetting("showBorder", not not visible) end
+function module:SetBorderColorMode(mode) ApplyBorderSetting("borderColorMode", mode) end
+function module:SetBorderColor(color) ApplyBorderSetting("borderColor", color) end
 
 function module:Enable()
     local settings = ns:GetModuleSettings("CollectionTracker")
@@ -380,7 +398,7 @@ function module:Enable()
 
     if not frame then CreateWindow(settings) end
     ApplyTextStyle()
-    ns.WindowAppearance:ApplyGlow(frame, settings, 0.02, 0.72, 0.94)
+    ns.WindowAppearance:ApplyBorder(frame, settings, 0.02, 0.72, 0.94, true, 0.85)
     ApplyLayout()
 
     if not events then events = CreateFrame("Frame") end
