@@ -23,7 +23,7 @@ No other modules are part of the roadmap.
 | Health Pourcent | Implemented and validated in game | Yes |
 | Advanced World Map | Implemented and validated in game | No |
 | War Mode Status | Implemented, pending in-game validation | Yes |
-| Collection Tracker | Planned | — |
+| Collection Tracker | Implemented, pending in-game validation | Yes |
 | Mount & Pet Photo Studio | Planned | — |
 
 ### Health Pourcent
@@ -42,6 +42,10 @@ Displays **On** in green or **Off** in red in a separate window. It opens on the
 
 When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select **TheCrazyGeek Toolbox: Warmode** to show the current On/Off state in a data bar; click it to open Blizzard's War Mode control. When EllesmereUI Chat is installed, **Warmode** is included in Chat's **Sidebar Icons** visibility and ordering menu. Its On/Off button appears in the chat sidebar and opens the same control. The standalone window, DataBars entry, and Chat sidebar button all use this route. Both integrations are optional and do not modify EllesmereUI files. Chat sidebar integration uses available EllesmereUI Chat internal hooks and gracefully retains the Toolbox visibility option if those hooks change. The module is enabled by default; resizing, position locks, and the three display locations are pending in-game validation.
 
+### Collection Tracker
+
+Shows the collected and total counts for mounts, pets, and toys in a standalone window. The EllesmereUI options page can independently hide each category, lock the window position, choose a font, set its size, and switch between normal and bold text. Hold **Shift and drag** to move the window, or move it through EllesmereUI Unlock Mode. Mount counts use the mount journal and omit entries marked hidden for the character; pet counts use Blizzard's pet journal totals. Toy counts use Blizzard's displayed toy totals and therefore follow the active Toy Box filters. Collection data refreshes when the corresponding Blizzard journal reports an update. The module is enabled by default and awaits in-game validation.
+
 ## Architecture
 
 - `Core/`: initialization, saved settings, Retail compatibility, and the module manager.
@@ -53,7 +57,7 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 
 Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox registers its settings section at login using the Plugin API; widget access is deferred until the options page is built. EllesmereUI's original files are never modified.
 
-In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, and Warmode settings. Use `/eutgt options` or the direct `/eutgtui` command to retry registration and open the Toolbox settings; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API. Health Pourcent and Warmode also register as movable elements in EllesmereUI Unlock Mode when their windows are enabled and their position is unlocked; moving them there saves their positions in the Toolbox settings.
+In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, Warmode, and Collection Tracker settings. Use `/eutgt options` or the direct `/eutgtui` command to retry registration and open the Toolbox settings; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API. Health Pourcent, Warmode, and Collection Tracker also register as movable elements in EllesmereUI Unlock Mode when their windows are enabled and their position is unlocked; moving them there saves their positions in the Toolbox settings.
 
 ## In-game commands
 

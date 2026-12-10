@@ -9,6 +9,10 @@ local ELEMENTS = {
         key = "EUTGT_Warmode",
         label = "Warmode",
     },
+    CollectionTracker = {
+        key = "EUTGT_CollectionTracker",
+        label = ns.locale.MODULE_COLLECTION_TRACKER,
+    },
 }
 
 local function ApplyModulePosition(moduleName)
@@ -40,7 +44,7 @@ function ns.RefreshToolboxUnlockElement(moduleName)
         key = definition.key,
         label = definition.label,
         group = "TheCrazyGeek Toolbox",
-        order = moduleName == "HealthPourcent" and 1 or 2,
+        order = moduleName == "HealthPourcent" and 1 or (moduleName == "WarModeStatus" and 2 or 3),
         getFrame = function() return module:GetFrame() end,
         getSize = function()
             local frame = module:GetFrame()
@@ -80,7 +84,7 @@ function ns.RefreshToolboxUnlockElement(moduleName)
         isHidden = function()
             local settings = Settings()
             if settings.enabled == false or settings.lockPosition == true then return true end
-            if moduleName == "WarModeStatus" and settings.showWindow == false then return true end
+            if settings.showWindow == false then return true end
             return module:GetFrame() == nil
         end,
         noResize = true,
@@ -95,6 +99,7 @@ end
 local function RegisterAllElements()
     ns.RefreshToolboxUnlockElement("HealthPourcent")
     ns.RefreshToolboxUnlockElement("WarModeStatus")
+    ns.RefreshToolboxUnlockElement("CollectionTracker")
 end
 
 local registrationFrame = CreateFrame("Frame")

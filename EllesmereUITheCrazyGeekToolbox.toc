@@ -16,6 +16,7 @@ Core\ModuleManager.lua
 Modules\HealthPourcent\Module.lua
 Modules\AdvancedWorldMap\Module.lua
 Modules\WarModeStatus\Module.lua
+Modules\CollectionTracker\Module.lua
 Integration\EllesmereUI.lua
 Integration\EllesmereUIDataBars.lua
 Integration\EllesmereUIChat.lua

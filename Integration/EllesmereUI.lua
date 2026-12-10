@@ -24,7 +24,7 @@ local function BuildGeneral(_, parent, yOffset)
     local y = yOffset
     local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_MODULES, y)
     y = y - height
-    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus" }) do
+    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker" }) do
         y = AddModuleToggle(parent, moduleName, y)
     end
     return math.abs(y)
@@ -199,6 +199,66 @@ local function BuildWarmode(_, parent, yOffset)
     return math.abs(y)
 end
 
+local function BuildCollectionTracker(_, parent, yOffset)
+    local W = GetWidgets()
+    local y = yOffset
+    local tracker = ns.modules.CollectionTracker
+    local settings = function() return ns:GetModuleSettings("CollectionTracker") end
+
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
+    y = y - height
+
+    _, height = W:Toggle(parent, tracker.title, y,
+        function() return settings().enabled end,
+        function(value) ns:SetModuleEnabled("CollectionTracker", value) end)
+    y = y - height
+
+    _, height = W:SectionHeader(parent, ns.locale.COLLECTION_TRACKER_CATEGORIES, y)
+    y = y - height
+
+    for _, option in ipairs({
+        { "showMounts", ns.locale.COLLECTION_TRACKER_MOUNTS },
+        { "showPets", ns.locale.COLLECTION_TRACKER_PETS },
+        { "showToys", ns.locale.COLLECTION_TRACKER_TOYS },
+    }) do
+        local settingName, label = option[1], option[2]
+        _, height = W:Toggle(parent, label, y,
+            function() return settings()[settingName] ~= false end,
+            function(value) tracker:SetCategoryVisible(settingName, value) end)
+        y = y - height
+    end
+
+    _, height = W:Toggle(parent, ns.locale.COLLECTION_TRACKER_LOCK_POSITION, y,
+        function() return settings().lockPosition == true end,
+        function(value) tracker:SetPositionLocked(value) end)
+    y = y - height
+
+    _, height = W:Slider(parent, ns.locale.COLLECTION_TRACKER_TEXT_SIZE, y, 8, 32, 1,
+        function() return settings().fontSize or tracker.defaults.fontSize end,
+        function(value) tracker:SetTextSize(value) end)
+    y = y - height
+
+    local fontValues, fontOrder = EUI.BuildFontDropdownData()
+    _, height = W:Dropdown(parent, ns.locale.COLLECTION_TRACKER_FONT, y, fontValues,
+        function() return settings().fontChoice or "__global" end,
+        function(value)
+            local selectedFont = fontValues[value]
+            tracker:SetFontChoice(value, selectedFont and selectedFont.font)
+        end,
+        fontOrder)
+    y = y - height
+
+    local styleValues = { normal = ns.locale.HEALTH_STYLE_NORMAL, bold = ns.locale.HEALTH_STYLE_BOLD }
+    local styleOrder = { "normal", "bold" }
+    _, height = W:Dropdown(parent, ns.locale.COLLECTION_TRACKER_TEXT_STYLE, y, styleValues,
+        function() return settings().boldText and "bold" or "normal" end,
+        function(value) tracker:SetBoldText(value == "bold") end,
+        styleOrder)
+    y = y - height
+
+    return math.abs(y)
+end
+
 local function RegisterToolboxPlugin()
     if type(EllesmereUI) ~= "table" or type(EllesmereUI.RegisterPlugin) ~= "function" then
         return false
@@ -238,6 +298,12 @@ local function RegisterToolboxPlugin()
             title = ns.modules.WarModeStatus.title,
             pages = { ns.modules.WarModeStatus.title },
             buildPage = BuildWarmode,
+        },
+        {
+            key = "CollectionTracker",
+            title = ns.modules.CollectionTracker.title,
+            pages = { ns.modules.CollectionTracker.title },
+            buildPage = BuildCollectionTracker,
         },
     },
     })
