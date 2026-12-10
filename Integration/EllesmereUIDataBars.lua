@@ -13,7 +13,7 @@ local function InitializeDataBarsIntegration()
     local LDB = LibStub:GetLibrary("LibDataBroker-1.1", true)
     if not LDB then return false end
 
-    local sourceName = "TheCrazyGeek Toolbox: Warmode"
+    local sourceName = "TCG Toolbox: Warmode"
     local dataObject = LDB:GetDataObjectByName(sourceName)
     if not dataObject then
         dataObject = LDB:NewDataObject(sourceName, {
@@ -54,7 +54,7 @@ local function InitializeDataBarsIntegration()
     warModeModule:RegisterDisplayRefresher(RefreshDataObject)
 
     if collectionModule then
-        local collectionSourceName = "TheCrazyGeek Toolbox: Collection Tracker"
+        local collectionSourceName = "TCG Toolbox: Collection Tracker"
         local collectionDataObject = LDB:GetDataObjectByName(collectionSourceName)
         if not collectionDataObject then
             collectionDataObject = LDB:NewDataObject(collectionSourceName, {
@@ -66,8 +66,8 @@ local function InitializeDataBarsIntegration()
         end
 
         local categorySources = {
-            { key = "Mounts", name = "TheCrazyGeek Toolbox: Mounts", icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
-            { key = "Pets", name = "TheCrazyGeek Toolbox: Pets", icon = "Interface\\Icons\\INV_Pet_BattlePetTraining" },
+            { key = "Mounts", name = "TCG Toolbox: Mounts", icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
+            { key = "Pets", name = "TCG Toolbox: Pets", icon = "Interface\\Icons\\INV_Pet_BattlePetTraining" },
         }
         local categoryDataObjects = {}
         for _, source in ipairs(categorySources) do
