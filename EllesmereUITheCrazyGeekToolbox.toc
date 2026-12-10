@@ -13,6 +13,7 @@ Locales\frFR.lua
 Core\Database.lua
 Core\Compatibility.lua
 Core\ModuleManager.lua
+Core\WindowAppearance.lua
 Modules\HealthPourcent\Module.lua
 Modules\AdvancedWorldMap\Module.lua
 Modules\WarModeStatus\Module.lua

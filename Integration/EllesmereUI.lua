@@ -7,6 +7,99 @@ local function GetWidgets()
     return W
 end
 
+local function AddColorPicker(parent, labelText, y, getColor, setColor)
+    local label = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 5)
+    label:SetText(labelText)
+
+    local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    button:SetSize(48, 22)
+    button:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, y - 1)
+    button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    button:SetBackdropBorderColor(0.65, 0.65, 0.72, 1)
+    local function RefreshSwatch()
+        local color = getColor()
+        button:SetBackdropColor(color.r or 1, color.g or 1, color.b or 1, 1)
+    end
+    button:SetScript("OnClick", function()
+        local current = getColor()
+        local previous = { r = current.r, g = current.g, b = current.b }
+        local function Apply()
+            local r, g, b = ColorPickerFrame:GetColorRGB()
+            setColor({ r = r, g = g, b = b })
+            RefreshSwatch()
+        end
+        local function Cancel()
+            setColor(previous)
+            RefreshSwatch()
+        end
+        if ColorPickerFrame.SetupColorPickerAndShow then
+            ColorPickerFrame:SetupColorPickerAndShow({
+                r = current.r, g = current.g, b = current.b, hasOpacity = false,
+                swatchFunc = Apply, cancelFunc = Cancel,
+            })
+        else
+            ColorPickerFrame:SetColorRGB(current.r, current.g, current.b)
+            ColorPickerFrame.func = Apply
+            ColorPickerFrame.cancelFunc = Cancel
+            ColorPickerFrame:Hide()
+            ColorPickerFrame:Show()
+        end
+    end)
+    RefreshSwatch()
+    return 32
+end
+
+local function AddWindowAppearanceOptions(parent, y, window, settings, defaultMode, includeThresholds)
+    local W = GetWidgets()
+    local _, height = W:SectionHeader(parent, ns.locale.WINDOW_APPEARANCE, y)
+    y = y - height
+
+    local modes = {
+        class = ns.locale.WINDOW_COLOR_CLASS,
+        custom = ns.locale.WINDOW_COLOR_CUSTOM,
+    }
+    local order
+    if includeThresholds then
+        modes.thresholds = ns.locale.HEALTH_COLOR_THRESHOLDS
+        order = { "thresholds", "class", "custom" }
+    elseif defaultMode == "status" then
+        modes.status = ns.locale.WAR_MODE_STATUS_COLORS
+        order = { "status", "class", "custom" }
+    else
+        modes.default = ns.locale.WINDOW_COLOR_DEFAULT
+        order = { "default", "class", "custom" }
+    end
+
+    _, height = W:Dropdown(parent, ns.locale.WINDOW_TEXT_COLOR, y, modes,
+        function() return settings().textColorMode or defaultMode end,
+        function(value) window:SetTextColorMode(value) end, order)
+    y = y - height
+    y = y - AddColorPicker(parent, ns.locale.WINDOW_CUSTOM_TEXT_COLOR, y,
+        function() return settings().textColor end,
+        function(color) window:SetTextColor(color) end)
+
+    _, height = W:Toggle(parent, ns.locale.WINDOW_SHOW_GLOW, y,
+        function() return settings().showGlow ~= false end,
+        function(value) window:SetGlowVisible(value) end)
+    y = y - height
+
+    local glowModes = {
+        default = ns.locale.WINDOW_COLOR_DEFAULT,
+        class = ns.locale.WINDOW_COLOR_CLASS,
+        custom = ns.locale.WINDOW_COLOR_CUSTOM,
+    }
+    local glowOrder = { "default", "class", "custom" }
+    _, height = W:Dropdown(parent, ns.locale.WINDOW_GLOW_COLOR, y, glowModes,
+        function() return settings().glowColorMode or "default" end,
+        function(value) window:SetGlowColorMode(value) end, glowOrder)
+    y = y - height
+    y = y - AddColorPicker(parent, ns.locale.WINDOW_CUSTOM_GLOW_COLOR, y,
+        function() return settings().glowColor end,
+        function(color) window:SetGlowColor(color) end)
+    return y
+end
+
 local function AddModuleToggle(parent, moduleName, y)
     local module = ns.modules[moduleName]
     local _, height = W:Toggle(parent, module.title or moduleName, y,
@@ -85,6 +178,8 @@ local function BuildHealthPourcent(_, parent, yOffset)
         function(value) health:SetBoldText(value == "bold") end,
         styleOrder, ns.locale.HEALTH_TEXT_STYLE_TOOLTIP)
     y = y - height
+
+    y = AddWindowAppearanceOptions(parent, y, health, settings, "thresholds", true)
 
     return math.abs(y)
 end
@@ -196,6 +291,8 @@ local function BuildWarmode(_, parent, yOffset)
         styleOrder, ns.locale.HEALTH_TEXT_STYLE_TOOLTIP)
     y = y - height
 
+    y = AddWindowAppearanceOptions(parent, y, warmode, settings, "status", false)
+
     return math.abs(y)
 end
 
@@ -282,6 +379,8 @@ local function BuildCollectionTracker(_, parent, yOffset)
         function(value) tracker:SetBoldText(value == "bold") end,
         styleOrder)
     y = y - height
+
+    y = AddWindowAppearanceOptions(parent, y, tracker, settings, "default", false)
 
     return math.abs(y)
 end

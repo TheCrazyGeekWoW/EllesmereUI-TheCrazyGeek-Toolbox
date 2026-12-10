@@ -17,6 +17,11 @@ local module = {
         fontSize = 14,
         fontChoice = "__global",
         boldText = false,
+        textColorMode = "default",
+        textColor = { r = 1, g = 1, b = 1 },
+        showGlow = true,
+        glowColorMode = "custom",
+        glowColor = { r = 0.02, g = 0.72, b = 0.94 },
     },
 }
 
@@ -145,10 +150,17 @@ local function ApplyTextStyle()
         or settings.customFontPath or titleText:GetFont()
     local size = settings.fontSize or module.defaults.fontSize
     local flags = settings.boldText and "THICKOUTLINE" or ""
+    titleText:SetTextColor(0.8, 0.85, 0.9)
     titleText:SetFont(selectedFont, math.max(9, math.floor(size * 0.78 + 0.5)), flags)
     for _, row in pairs(rows) do
+        row.label:SetTextColor(0.92, 0.94, 0.98)
+        row.count:SetTextColor(0.25, 0.82, 1)
         row.label:SetFont(selectedFont, size, flags)
         row.count:SetFont(selectedFont, size, flags)
+    end
+    ns.WindowAppearance:ApplyTextColor(settings, { titleText })
+    for _, row in pairs(rows) do
+        ns.WindowAppearance:ApplyTextColor(settings, { row.label, row.count })
     end
 end
 
@@ -225,7 +237,8 @@ local function CreateWindow(settings)
         edgeSize = 1,
     })
     frame:SetBackdropColor(0.035, 0.04, 0.045, 0.92)
-    frame:SetBackdropBorderColor(0.02, 0.72, 0.94, 0.85)
+    ns.WindowAppearance:ApplyGlow(frame, settings, 0.02, 0.72, 0.94)
+    ns.WindowAppearance:Attach(frame)
     frame:SetScript("OnDragStart", function(self)
         if not settings.lockPosition and IsShiftKeyDown() then self:StartMoving() end
     end)
@@ -342,6 +355,19 @@ function module:SetBoldText(enabled)
     ApplyTextStyle()
 end
 
+local function ApplyColorSetting(key, value)
+    local settings = ns:GetModuleSettings("CollectionTracker")
+    settings[key] = value
+    ApplyTextStyle()
+    ns.WindowAppearance:ApplyGlow(frame, settings, 0.02, 0.72, 0.94)
+end
+
+function module:SetTextColorMode(mode) ApplyColorSetting("textColorMode", mode) end
+function module:SetTextColor(color) ApplyColorSetting("textColor", color) end
+function module:SetGlowVisible(visible) ApplyColorSetting("showGlow", not not visible) end
+function module:SetGlowColorMode(mode) ApplyColorSetting("glowColorMode", mode) end
+function module:SetGlowColor(color) ApplyColorSetting("glowColor", color) end
+
 function module:Enable()
     local settings = ns:GetModuleSettings("CollectionTracker")
     if type(settings.position) ~= "table" then settings.position = {} end
@@ -354,6 +380,7 @@ function module:Enable()
 
     if not frame then CreateWindow(settings) end
     ApplyTextStyle()
+    ns.WindowAppearance:ApplyGlow(frame, settings, 0.02, 0.72, 0.94)
     ApplyLayout()
 
     if not events then events = CreateFrame("Frame") end

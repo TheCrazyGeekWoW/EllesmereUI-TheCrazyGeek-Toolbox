@@ -28,6 +28,8 @@ No other modules are part of the roadmap.
 
 ### Health Pourcent
 
+Window appearance settings include the text color, class-color selection, and a configurable outer glow. The original health-percentage threshold colors remain available as the default text mode; choose a custom color or the character's class color to replace them.
+
 Displays the target's health percentage in a compact 72 × 36 pixel window, sized to fit values such as **100%**. The text is bold by default. A native WoW color curve keeps the text white at 40% and above, orange from 20% to below 40%, and red below 20%, including when target health is restricted during combat. The EllesmereUI Toolbox settings control text size (8–48), font, normal/bold style, window resizing lock, position lock, and the background/border. Drag the lower-right corner to resize it up to 320 × 160 pixels; its chosen size is saved. Hold **Shift and drag** to move the window; its position is saved. **Lock Health window position** prevents moving it. It does not change text on Blizzard or EllesmereUI unit frames.
 
 ### Advanced World Map
@@ -38,11 +40,15 @@ Before enabling it, disable the EllesmereUI Blizzard Skins+ World Map skin if it
 
 ### Warmode
 
+The standalone Warmode window can use default status colors, a custom text color, or the character's class color. Its outer glow can be enabled or hidden and uses a default, custom, or class color.
+
 Displays **On** in green or **Off** in red in a separate window. It opens on the minimum size of 100 × 38 pixels; sizes and position are saved, and the previous default size is migrated to the new minimum. Hover for details about its state, area restrictions, and any reward bonus. A click opens Blizzard's player spells window on the Talents tab containing its War Mode control, loading that interface when needed. Addons cannot reliably switch this restricted Blizzard state directly; this follows the same supported interaction used by ElvUI's War Mode data text. Change the state with Blizzard's **War Mode** control there. Hold **Shift and drag** to move the window; drag the lower-right corner to resize it. Resizing is unlocked by default. The EllesmereUI Toolbox options can show or hide the standalone window, DataBars entry, and Chat sidebar button independently, and adjust window text size, font, normal/bold style, and movement lock. **Lock Warmode window position** prevents moving it. The **Lock Warmode window size** option prevents resizing while leaving movement enabled. Without EllesmereUI, use `/eutgt locksize on` or `/eutgt locksize off`.
 
 When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select **TheCrazyGeek Toolbox: Warmode** to show the current On/Off state in a data bar; click it to open Blizzard's War Mode control. When EllesmereUI Chat is installed, **Warmode** is included in Chat's **Sidebar Icons** visibility and ordering menu. Its On/Off button appears in the chat sidebar and opens the same control. The standalone window, DataBars entry, and Chat sidebar button all use this route. Both integrations are optional and do not modify EllesmereUI files. Chat sidebar integration uses available EllesmereUI Chat internal hooks and gracefully retains the Toolbox visibility option if those hooks change. The module is enabled by default; resizing, position locks, and the three display locations are pending in-game validation.
 
 ### Collection Tracker
+
+The standalone Collection Tracker window can use a custom text color or the character's class color. Its outer glow can be enabled or hidden and uses a default, custom, or class color.
 
 Shows the collected and total counts for mounts, pets, and toys, plus the account achievement score, in a standalone window and an optional EllesmereUI DataBars Broker Plugin. The window title can be hidden independently. The **Show maximum collection counts** option controls whether collection counts show `collected / maximum` or only the collected count; it does not affect the achievement score. The options page can independently hide each category and display, lock the window position, choose a font and text size, and switch between normal and bold text. Hold **Shift and drag** to move the window, or move it through EllesmereUI Unlock Mode. The score uses Blizzard's `GetTotalAchievementPoints()` API and refreshes when an achievement is earned. Pet counts use Blizzard's pet journal totals. Toy counts use Blizzard's displayed toy totals and therefore follow the active Toy Box filters. Mount ownership is accumulated in account SavedVariables by merging the mount IDs reported for each character when it enters the world; log in to each character once to include its mounts. The maximum uses the full mount journal count. Collection data refreshes when the corresponding Blizzard journal reports an update. The module is enabled by default and awaits in-game validation.
 

@@ -12,6 +12,11 @@ local module = {
         lockPosition = false,
         fontSize = 18,
         fontChoice = "__global",
+        textColorMode = "thresholds",
+        textColor = { r = 1, g = 1, b = 1 },
+        showGlow = true,
+        glowColorMode = "custom",
+        glowColor = { r = 0.15, g = 0.65, b = 0.95 },
     },
 }
 
@@ -76,6 +81,7 @@ local function UpdateDisplay()
     else
         valueText:SetTextColor(1, 1, 1)
     end
+    ns.WindowAppearance:ApplyTextColor(ns:GetModuleSettings("HealthPourcent"), { valueText })
 end
 
 local function ApplyAppearance()
@@ -85,9 +91,8 @@ local function ApplyAppearance()
 
     local settings = ns:GetModuleSettings("HealthPourcent")
     local frameAlpha = settings.showFrame == false and 0 or 0.9
-    local borderAlpha = settings.showFrame == false and 0 or 0.95
     frame:SetBackdropColor(0.04, 0.04, 0.04, frameAlpha)
-    frame:SetBackdropBorderColor(0.15, 0.65, 0.95, borderAlpha)
+    ns.WindowAppearance:ApplyGlow(frame, settings, 0.15, 0.65, 0.95, settings.showFrame ~= false)
 
     if valueText and fontPath and fontHeight then
         local selectedFont = settings.fontChoice == "__global"
@@ -182,6 +187,7 @@ function module:Enable()
         })
         frame:SetBackdropColor(0.04, 0.04, 0.04, 0.9)
         frame:SetBackdropBorderColor(0.15, 0.65, 0.95, 0.95)
+        ns.WindowAppearance:Attach(frame)
 
         valueText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         valueText:SetPoint("CENTER")
@@ -266,6 +272,18 @@ function module:SetPositionLocked(locked)
     ns:GetModuleSettings("HealthPourcent").lockPosition = not not locked
     if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("HealthPourcent") end
 end
+
+local function ApplyColorSetting(key, value)
+    ns:GetModuleSettings("HealthPourcent")[key] = value
+    ApplyAppearance()
+    UpdateDisplay()
+end
+
+function module:SetTextColorMode(mode) ApplyColorSetting("textColorMode", mode) end
+function module:SetTextColor(color) ApplyColorSetting("textColor", color) end
+function module:SetGlowVisible(visible) ApplyColorSetting("showGlow", not not visible) end
+function module:SetGlowColorMode(mode) ApplyColorSetting("glowColorMode", mode) end
+function module:SetGlowColor(color) ApplyColorSetting("glowColor", color) end
 
 function module:GetFrame()
     return frame

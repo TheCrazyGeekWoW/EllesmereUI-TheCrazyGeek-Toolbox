@@ -14,6 +14,11 @@ local module = {
         fontSize = 14,
         fontChoice = "__global",
         boldText = false,
+        textColorMode = "status",
+        textColor = { r = 1, g = 1, b = 1 },
+        showGlow = true,
+        glowColorMode = "custom",
+        glowColor = { r = 0.02, g = 0.72, b = 0.94 },
     },
 }
 
@@ -22,6 +27,7 @@ local titleText
 local statusText
 local resizeGrip
 local events
+local UpdateDisplay
 local displayRefreshers = {}
 
 local function ApplyTextStyle()
@@ -32,8 +38,10 @@ local function ApplyTextStyle()
         or settings.customFontPath or statusText:GetFont()
     local size = settings.fontSize or module.defaults.fontSize
     local flags = settings.boldText and "THICKOUTLINE" or ""
+    titleText:SetTextColor(0.8, 0.85, 0.9)
     titleText:SetFont(selectedFont, math.max(9, math.floor(size * 0.75 + 0.5)), flags)
     statusText:SetFont(selectedFont, size, flags)
+    ns.WindowAppearance:ApplyTextColor(settings, { titleText, statusText })
 end
 
 local function RefreshDisplayLocations()
@@ -81,11 +89,25 @@ function module:SetBoldText(enabled)
     ApplyTextStyle()
 end
 
+local function ApplyColorSetting(key, value)
+    local settings = ns:GetModuleSettings("WarModeStatus")
+    settings[key] = value
+    ns.WindowAppearance:ApplyGlow(frame, settings, 0.02, 0.72, 0.94)
+    ApplyTextStyle()
+    UpdateDisplay()
+end
+
+function module:SetTextColorMode(mode) ApplyColorSetting("textColorMode", mode) end
+function module:SetTextColor(color) ApplyColorSetting("textColor", color) end
+function module:SetGlowVisible(visible) ApplyColorSetting("showGlow", not not visible) end
+function module:SetGlowColorMode(mode) ApplyColorSetting("glowColorMode", mode) end
+function module:SetGlowColor(color) ApplyColorSetting("glowColor", color) end
+
 local function IsWarModeFeatureAvailable()
     return C_PvP and C_PvP.IsWarModeFeatureEnabled and C_PvP.IsWarModeFeatureEnabled()
 end
 
-local function UpdateDisplay()
+UpdateDisplay = function()
     if not frame then
         return
     end
@@ -93,6 +115,7 @@ local function UpdateDisplay()
     if not IsWarModeFeatureAvailable() then
         statusText:SetText(ns.locale.WAR_MODE_UNAVAILABLE)
         statusText:SetTextColor(0.65, 0.65, 0.65)
+        ns.WindowAppearance:ApplyTextColor(ns:GetModuleSettings("WarModeStatus"), { titleText, statusText })
         frame:SetAlpha(0.7)
         return
     end
@@ -106,6 +129,7 @@ local function UpdateDisplay()
         statusText:SetText(ns.locale.WAR_MODE_OFF)
         statusText:SetTextColor(1, 0.25, 0.2)
     end
+    ns.WindowAppearance:ApplyTextColor(ns:GetModuleSettings("WarModeStatus"), { titleText, statusText })
 end
 
 local function PopulateTooltip(tooltip)
@@ -282,6 +306,7 @@ function module:Enable()
         })
         frame:SetBackdropColor(0.035, 0.04, 0.045, 0.92)
         frame:SetBackdropBorderColor(0.02, 0.72, 0.94, 0.85)
+        ns.WindowAppearance:Attach(frame)
         frame:SetScript("OnDragStart", function(self)
             if not settings.lockPosition and IsShiftKeyDown() then self:StartMoving() end
         end)
@@ -331,6 +356,7 @@ function module:Enable()
     end
 
     ApplyTextStyle()
+    ns.WindowAppearance:ApplyGlow(frame, settings, 0.02, 0.72, 0.94)
     RefreshDisplayLocations()
 
     if not events then
