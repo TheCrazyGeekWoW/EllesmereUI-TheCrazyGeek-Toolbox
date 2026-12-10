@@ -183,7 +183,7 @@ function module:SetMapSize(width, height)
 end
 
 local function SaveAndFadeTextures(frame, state)
-    if not frame or (frame.IsForbidden and frame:IsForbidden()) then
+    if not frame or type(frame.GetRegions) ~= "function" or (frame.IsForbidden and frame:IsForbidden()) then
         return
     end
 
