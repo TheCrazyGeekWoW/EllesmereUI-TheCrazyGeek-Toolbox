@@ -406,6 +406,9 @@ eventFrame:SetScript("OnEvent", function(_, event, loadedAddon)
     elseif requested and (event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or event == "WORLD_MAP_OPEN") then
         local map = _G.WorldMapFrame
         if map and map:IsShown() then
+            if event == "WORLD_MAP_OPEN" then
+                EnsureResizeGrip(map)
+            end
             ScheduleSavedMapSize(map)
         end
     end
