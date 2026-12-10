@@ -11,6 +11,7 @@ local module = {
         showMounts = true,
         showPets = true,
         showToys = true,
+        showAchievements = true,
         lockPosition = false,
         fontSize = 14,
         fontChoice = "__global",
@@ -114,6 +115,17 @@ local function GetToyCounts()
     return collected, total
 end
 
+local function GetAchievementScore()
+    if type(GetTotalAchievementPoints) ~= "function" then
+        return nil
+    end
+    local success, score = pcall(GetTotalAchievementPoints)
+    if not success or type(score) ~= "number" then
+        return nil
+    end
+    return score
+end
+
 local function FormatCount(counts, showMaximum)
     if not counts or type(counts.collected) ~= "number" then
         return ns.locale.COLLECTION_TRACKER_LOADING
@@ -143,9 +155,10 @@ local function ApplyLayout()
     if not frame then return end
     local settings = ns:GetModuleSettings("CollectionTracker")
     local visibleRows = {}
-    for _, category in ipairs({ "Mounts", "Pets", "Toys" }) do
+    for _, category in ipairs({ "Mounts", "Pets", "Toys", "Achievements" }) do
         local row = rows[category]
-        if settings["show" .. category] ~= false then
+        local settingName = category == "Achievements" and "showAchievements" or "show" .. category
+        if settings[settingName] ~= false then
             visibleRows[#visibleRows + 1] = row
         else
             row.label:Hide()
@@ -172,15 +185,17 @@ local function UpdateCounts()
     local mountCollected, mountTotal = GetMountCounts()
     local petCollected, petTotal = GetPetCounts()
     local toyCollected, toyTotal = GetToyCounts()
+    local achievementScore = GetAchievementScore()
     currentCounts = {
         Mounts = { collected = mountCollected, total = mountTotal },
         Pets = { collected = petCollected, total = petTotal },
         Toys = { collected = toyCollected, total = toyTotal },
+        Achievements = { collected = achievementScore },
     }
 
     local settings = ns:GetModuleSettings("CollectionTracker")
     for category, row in pairs(rows) do
-        row.count:SetText(FormatCount(currentCounts[category], settings.showMaximum ~= false))
+        row.count:SetText(FormatCount(currentCounts[category], category ~= "Achievements" and settings.showMaximum ~= false))
     end
     RefreshDataBars()
 end
@@ -232,6 +247,7 @@ local function CreateWindow(settings)
         { key = "Mounts", label = ns.locale.COLLECTION_TRACKER_MOUNTS },
         { key = "Pets", label = ns.locale.COLLECTION_TRACKER_PETS },
         { key = "Toys", label = ns.locale.COLLECTION_TRACKER_TOYS },
+        { key = "Achievements", label = ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS },
     }
     for _, category in ipairs(categories) do
         local label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -259,12 +275,14 @@ end
 function module:GetSummaryText()
     local settings = ns.db and ns:GetModuleSettings("CollectionTracker") or module.defaults
     local segments = {}
-    for _, category in ipairs({ "Mounts", "Pets", "Toys" }) do
-        if settings["show" .. category] ~= false then
-            local countText = FormatCount(currentCounts[category], settings.showMaximum ~= false)
+    for _, category in ipairs({ "Mounts", "Pets", "Toys", "Achievements" }) do
+        local settingName = category == "Achievements" and "showAchievements" or "show" .. category
+        if settings[settingName] ~= false then
+            local countText = FormatCount(currentCounts[category], category ~= "Achievements" and settings.showMaximum ~= false)
             local label = category == "Mounts" and ns.locale.COLLECTION_TRACKER_MOUNTS
                 or category == "Pets" and ns.locale.COLLECTION_TRACKER_PETS
-                or ns.locale.COLLECTION_TRACKER_TOYS
+                or category == "Toys" and ns.locale.COLLECTION_TRACKER_TOYS
+                or ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS
             segments[#segments + 1] = label .. " " .. countText
         end
     end
@@ -286,7 +304,7 @@ function module:SetShowMaximum(enabled)
 end
 
 function module:SetCategoryVisible(settingName, visible)
-    local allowed = { showMounts = true, showPets = true, showToys = true }
+    local allowed = { showMounts = true, showPets = true, showToys = true, showAchievements = true }
     if not allowed[settingName] then return false end
     ns:GetModuleSettings("CollectionTracker")[settingName] = not not visible
     ApplyLayout()
@@ -344,6 +362,7 @@ function module:Enable()
         "PET_JOURNAL_LIST_UPDATE",
         "NEW_TOY_ADDED",
         "TOYS_UPDATED",
+        "ACHIEVEMENT_EARNED",
     }) do
         pcall(events.RegisterEvent, events, event)
     end

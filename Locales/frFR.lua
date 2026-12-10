@@ -57,6 +57,7 @@ ns.locale.COLLECTION_TRACKER_SHOW_MAXIMUM_TOOLTIP = "Affiche chaque compteur sou
 ns.locale.COLLECTION_TRACKER_MOUNTS = "Montures"
 ns.locale.COLLECTION_TRACKER_PETS = "Mascottes"
 ns.locale.COLLECTION_TRACKER_TOYS = "Jouets"
+ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS = "Score de hauts faits"
 ns.locale.COLLECTION_TRACKER_LOADING = "..."
 ns.locale.COLLECTION_TRACKER_LOCK_POSITION = "Verrouiller la position du Collection Tracker"
 ns.locale.COLLECTION_TRACKER_TEXT_SIZE = "Taille du texte du Collection Tracker"

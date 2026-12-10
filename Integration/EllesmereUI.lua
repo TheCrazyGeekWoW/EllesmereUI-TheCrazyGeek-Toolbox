@@ -235,6 +235,7 @@ local function BuildCollectionTracker(_, parent, yOffset)
         { "showMounts", ns.locale.COLLECTION_TRACKER_MOUNTS },
         { "showPets", ns.locale.COLLECTION_TRACKER_PETS },
         { "showToys", ns.locale.COLLECTION_TRACKER_TOYS },
+        { "showAchievements", ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS },
     }) do
         local settingName, label = option[1], option[2]
         _, height = W:Toggle(parent, label, y,

@@ -54,6 +54,7 @@ ns.locale = {
     COLLECTION_TRACKER_MOUNTS = "Mounts",
     COLLECTION_TRACKER_PETS = "Pets",
     COLLECTION_TRACKER_TOYS = "Toys",
+    COLLECTION_TRACKER_ACHIEVEMENTS = "Achievement score",
     COLLECTION_TRACKER_LOADING = "...",
     COLLECTION_TRACKER_LOCK_POSITION = "Lock Collection Tracker position",
     COLLECTION_TRACKER_TEXT_SIZE = "Collection Tracker text size",
