@@ -6,6 +6,8 @@ local module = {
         enabled = true,
         position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 190 },
         showWindow = true,
+        showDataBar = true,
+        showMaximum = true,
         showMounts = true,
         showPets = true,
         showToys = true,
@@ -21,6 +23,15 @@ local frame
 local titleText
 local rows = {}
 local events
+local currentCounts = {}
+local dataRefreshers = {}
+
+local function RefreshDataBars()
+    local settings = ns:GetModuleSettings("CollectionTracker")
+    for _, callback in ipairs(dataRefreshers) do
+        pcall(callback, currentCounts, settings)
+    end
+end
 
 local function GetMountCounts()
     if not (C_MountJournal and C_MountJournal.GetMountIDs and C_MountJournal.GetMountInfoByID) then
@@ -32,16 +43,51 @@ local function GetMountCounts()
         return nil
     end
 
-    local collected, total = 0, 0
-    for _, mountID in ipairs(mountIDs) do
-        local info = { pcall(C_MountJournal.GetMountInfoByID, mountID) }
-        local isCollected = info[12] == true
-        local hiddenOnCharacter = info[11] == true
-        if info[1] and info[2] and (not hiddenOnCharacter or isCollected) then
-            total = total + 1
-            if isCollected then collected = collected + 1 end
+    local accountData = ns.db.global.collectionTracker
+    if type(accountData) ~= "table" then
+        accountData = {}
+        ns.db.global.collectionTracker = accountData
+    end
+    if type(accountData.mountsByCharacter) ~= "table" then
+        accountData.mountsByCharacter = {}
+    end
+
+    local playerKey = UnitGUID and UnitGUID("player")
+    if playerKey then
+        local thisCharacter = {}
+        for _, mountID in ipairs(mountIDs) do
+            local info = { pcall(C_MountJournal.GetMountInfoByID, mountID) }
+            if info[1] and info[2] and info[12] == true then
+                thisCharacter[mountID] = true
+            end
+        end
+        if #mountIDs > 0 then
+            accountData.mountsByCharacter[playerKey] = thisCharacter
         end
     end
+
+    local accountMounts = {}
+    for _, characterMounts in pairs(accountData.mountsByCharacter) do
+        if type(characterMounts) == "table" then
+            for mountID in pairs(characterMounts) do
+                accountMounts[mountID] = true
+            end
+        end
+    end
+
+    local collected = 0
+    for _ in pairs(accountMounts) do
+        collected = collected + 1
+    end
+
+    local total = #mountIDs
+    if type(C_MountJournal.GetNumMounts) == "function" then
+        local totalOK, totalCount = pcall(C_MountJournal.GetNumMounts)
+        if totalOK and type(totalCount) == "number" then
+            total = totalCount
+        end
+    end
+
     return collected, total
 end
 
@@ -66,6 +112,16 @@ local function GetToyCounts()
         return nil
     end
     return collected, total
+end
+
+local function FormatCount(counts, showMaximum)
+    if not counts or type(counts.collected) ~= "number" then
+        return ns.locale.COLLECTION_TRACKER_LOADING
+    end
+    if showMaximum and type(counts.total) == "number" then
+        return string.format("%d / %d", counts.collected, counts.total)
+    end
+    return tostring(counts.collected)
 end
 
 local function ApplyTextStyle()
@@ -113,20 +169,20 @@ end
 
 local function UpdateCounts()
     if not frame then return end
-    local counts = {
-        Mounts = { GetMountCounts() },
-        Pets = { GetPetCounts() },
-        Toys = { GetToyCounts() },
+    local mountCollected, mountTotal = GetMountCounts()
+    local petCollected, petTotal = GetPetCounts()
+    local toyCollected, toyTotal = GetToyCounts()
+    currentCounts = {
+        Mounts = { collected = mountCollected, total = mountTotal },
+        Pets = { collected = petCollected, total = petTotal },
+        Toys = { collected = toyCollected, total = toyTotal },
     }
+
+    local settings = ns:GetModuleSettings("CollectionTracker")
     for category, row in pairs(rows) do
-        local value = counts[category]
-        local collected, total = value[1], value[2]
-        if type(collected) == "number" and type(total) == "number" then
-            row.count:SetFormattedText("%d / %d", collected, total)
-        else
-            row.count:SetText(ns.locale.COLLECTION_TRACKER_LOADING)
-        end
+        row.count:SetText(FormatCount(currentCounts[category], settings.showMaximum ~= false))
     end
+    RefreshDataBars()
 end
 
 local function SavePosition()
@@ -194,11 +250,47 @@ function module:GetFrame()
     return frame
 end
 
+function module:RegisterDataRefresher(callback)
+    if type(callback) == "function" then
+        dataRefreshers[#dataRefreshers + 1] = callback
+    end
+end
+
+function module:GetSummaryText()
+    local settings = ns.db and ns:GetModuleSettings("CollectionTracker") or module.defaults
+    local segments = {}
+    for _, category in ipairs({ "Mounts", "Pets", "Toys" }) do
+        if settings["show" .. category] ~= false then
+            local countText = FormatCount(currentCounts[category], settings.showMaximum ~= false)
+            local label = category == "Mounts" and ns.locale.COLLECTION_TRACKER_MOUNTS
+                or category == "Pets" and ns.locale.COLLECTION_TRACKER_PETS
+                or ns.locale.COLLECTION_TRACKER_TOYS
+            segments[#segments + 1] = label .. " " .. countText
+        end
+    end
+    return table.concat(segments, "  |  ")
+end
+
+function module:SetDisplayLocation(settingName, enabled)
+    if settingName ~= "showWindow" and settingName ~= "showDataBar" then return false end
+    ns:GetModuleSettings("CollectionTracker")[settingName] = not not enabled
+    ApplyLayout()
+    RefreshDataBars()
+    if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("CollectionTracker") end
+    return true
+end
+
+function module:SetShowMaximum(enabled)
+    ns:GetModuleSettings("CollectionTracker").showMaximum = not not enabled
+    UpdateCounts()
+end
+
 function module:SetCategoryVisible(settingName, visible)
     local allowed = { showMounts = true, showPets = true, showToys = true }
     if not allowed[settingName] then return false end
     ns:GetModuleSettings("CollectionTracker")[settingName] = not not visible
     ApplyLayout()
+    RefreshDataBars()
     return true
 end
 
@@ -240,7 +332,12 @@ function module:Enable()
 
     if not events then events = CreateFrame("Frame") end
     events:UnregisterAllEvents()
-    events:SetScript("OnEvent", UpdateCounts)
+    events:SetScript("OnEvent", function(_, event)
+        UpdateCounts()
+        if event == "PLAYER_ENTERING_WORLD" and C_Timer and C_Timer.After then
+            C_Timer.After(1, UpdateCounts)
+        end
+    end)
     for _, event in ipairs({
         "PLAYER_ENTERING_WORLD",
         "NEW_MOUNT_ADDED",
@@ -257,6 +354,7 @@ end
 function module:Disable()
     if events then events:UnregisterAllEvents() end
     if frame then frame:Hide() end
+    RefreshDataBars()
     if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("CollectionTracker") end
 end
 

@@ -213,6 +213,21 @@ local function BuildCollectionTracker(_, parent, yOffset)
         function(value) ns:SetModuleEnabled("CollectionTracker", value) end)
     y = y - height
 
+    _, height = W:SectionHeader(parent, ns.locale.COLLECTION_TRACKER_LOCATIONS, y)
+    y = y - height
+
+    for _, option in ipairs({
+        { "showWindow", ns.locale.COLLECTION_TRACKER_SHOW_WINDOW },
+        { "showDataBar", ns.locale.COLLECTION_TRACKER_SHOW_DATABAR },
+    }) do
+        local settingName, label = option[1], option[2]
+        _, height = W:Toggle(parent, label, y,
+            function() return settings()[settingName] ~= false end,
+            function(value) tracker:SetDisplayLocation(settingName, value) end,
+            settingName == "showDataBar" and ns.locale.COLLECTION_TRACKER_DATABAR_TOOLTIP or nil)
+        y = y - height
+    end
+
     _, height = W:SectionHeader(parent, ns.locale.COLLECTION_TRACKER_CATEGORIES, y)
     y = y - height
 
@@ -227,6 +242,12 @@ local function BuildCollectionTracker(_, parent, yOffset)
             function(value) tracker:SetCategoryVisible(settingName, value) end)
         y = y - height
     end
+
+    _, height = W:Toggle(parent, ns.locale.COLLECTION_TRACKER_SHOW_MAXIMUM, y,
+        function() return settings().showMaximum ~= false end,
+        function(value) tracker:SetShowMaximum(value) end,
+        ns.locale.COLLECTION_TRACKER_SHOW_MAXIMUM_TOOLTIP)
+    y = y - height
 
     _, height = W:Toggle(parent, ns.locale.COLLECTION_TRACKER_LOCK_POSITION, y,
         function() return settings().lockPosition == true end,

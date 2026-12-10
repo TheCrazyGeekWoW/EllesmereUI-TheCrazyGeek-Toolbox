@@ -54,6 +54,41 @@ end
 
 module:RegisterDisplayRefresher(RefreshDataObject)
 
+local collectionModule = ns.modules.CollectionTracker
+if collectionModule then
+    local collectionSourceName = "TheCrazyGeek Toolbox: Collection Tracker"
+    local collectionDataObject = LDB:GetDataObjectByName(collectionSourceName)
+    if not collectionDataObject then
+        collectionDataObject = LDB:NewDataObject(collectionSourceName, {
+            type = "data source",
+            label = ns.locale.MODULE_COLLECTION_TRACKER,
+            text = "...",
+            icon = "Interface\\Icons\\Achievement_Quests_Completed_08",
+        })
+    end
+
+    local function RefreshCollectionDataObject()
+        local settings = ns.db and ns:GetModuleSettings("CollectionTracker") or collectionModule.defaults
+        if settings.enabled == false or settings.showDataBar == false then
+            collectionDataObject.text = nil
+            collectionDataObject.label = nil
+            collectionDataObject.icon = nil
+            return
+        end
+
+        collectionDataObject.label = ns.locale.MODULE_COLLECTION_TRACKER
+        collectionDataObject.icon = "Interface\\Icons\\Achievement_Quests_Completed_08"
+        collectionDataObject.text = collectionModule:GetSummaryText()
+    end
+
+    collectionModule:RegisterDataRefresher(RefreshCollectionDataObject)
+    collectionDataObject.OnTooltipShow = function(tooltip)
+        tooltip:SetText(ns.locale.MODULE_COLLECTION_TRACKER)
+        tooltip:AddLine(collectionModule:GetSummaryText(), 0.8, 0.85, 0.9, true)
+    end
+    RefreshCollectionDataObject()
+end
+
 dataObject.OnClick = function(_, button)
     if button == "LeftButton" then
         if module:Toggle() then
