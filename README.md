@@ -79,6 +79,7 @@ The script copies the `.toc` file and runtime folders (`Core`, `Integration`, `L
 
 ## Development
 
+- Keep the local CurseForge API key in `.curseforge-api-key`; this root-level file is ignored by Git and is not included in the Retail deployment.
 - Target: WoW Retail; the `.toc` used interface version `120107` at the last update.
 - Language: Lua 5.1.
 - WoW annotations: Ketho's WoW API extension for VS Code, configured in `.vscode/settings.json`.
