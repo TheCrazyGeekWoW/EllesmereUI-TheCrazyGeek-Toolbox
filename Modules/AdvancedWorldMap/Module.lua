@@ -28,14 +28,10 @@ local function SaveMapSize(map)
 end
 
 local function NormalizeMapForSizing(map)
-    if map.IsMaximized and map:IsMaximized() then
-        local maximizeFrame = map.BorderFrame and map.BorderFrame.MaximizeMinimizeFrame
-            or map.MaximizeMinimizeFrame
-        if maximizeFrame and type(maximizeFrame.Minimize) == "function" then
-            pcall(maximizeFrame.Minimize, maximizeFrame)
-        elseif type(map.Minimize) == "function" then
-            pcall(map.Minimize, map)
-        end
+    if map.IsMaximized and map:IsMaximized() and type(map.Minimize) == "function" then
+        -- The button's Minimize method also runs the user display-state
+        -- callback, which can close the map. Only switch the frame layout.
+        pcall(map.Minimize, map)
     end
 
     local uiScale = UIParent:GetEffectiveScale()
