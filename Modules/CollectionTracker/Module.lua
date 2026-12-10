@@ -35,11 +35,11 @@ local function GetMountCounts()
     local collected, total = 0, 0
     for _, mountID in ipairs(mountIDs) do
         local info = { pcall(C_MountJournal.GetMountInfoByID, mountID) }
-        if info[1] and info[2] and info[11] ~= true then
+        local isCollected = info[12] == true
+        local hiddenOnCharacter = info[11] == true
+        if info[1] and info[2] and (not hiddenOnCharacter or isCollected) then
             total = total + 1
-            if info[12] == true then
-                collected = collected + 1
-            end
+            if isCollected then collected = collected + 1 end
         end
     end
     return collected, total

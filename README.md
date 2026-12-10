@@ -44,7 +44,7 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 
 ### Collection Tracker
 
-Shows the collected and total counts for mounts, pets, and toys in a standalone window. The EllesmereUI options page can independently hide each category, lock the window position, choose a font, set its size, and switch between normal and bold text. Hold **Shift and drag** to move the window, or move it through EllesmereUI Unlock Mode. Mount counts use the mount journal and omit entries marked hidden for the character; pet counts use Blizzard's pet journal totals. Toy counts use Blizzard's displayed toy totals and therefore follow the active Toy Box filters. Collection data refreshes when the corresponding Blizzard journal reports an update. The module is enabled by default and awaits in-game validation.
+Shows the collected and total counts for mounts, pets, and toys in a standalone window. Blizzard's collection ownership is shared across characters on the account; collected mounts hidden on the current character are still included in the mount count. The EllesmereUI options page can independently hide each category, lock the window position, choose a font, set its size, and switch between normal and bold text. Hold **Shift and drag** to move the window, or move it through EllesmereUI Unlock Mode. Pet counts use Blizzard's pet journal totals. Toy counts use Blizzard's displayed toy totals and therefore follow the active Toy Box filters. Collection data refreshes when the corresponding Blizzard journal reports an update. The module is enabled by default and awaits in-game validation.
 
 ## Architecture
 
