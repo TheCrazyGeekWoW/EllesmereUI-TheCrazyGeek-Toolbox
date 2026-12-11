@@ -28,6 +28,8 @@ No other modules are part of the roadmap.
 
 ### Health Pourcent
 
+![Health Pourcent showing the target's health at 100%.](Docs/Screenshots/health-pourcent.png)
+
 Window appearance settings include the text color, class-color selection, and the original thin window border with configurable color. The original health-percentage threshold colors remain available as the default text mode; choose a custom color or the character's class color to replace them.
 
 Custom color swatches are inset within the settings panel so they remain inside its visible frame.
@@ -35,6 +37,8 @@ Custom color swatches are inset within the settings panel so they remain inside 
 Displays the target's health percentage in a compact 72 × 36 pixel window, sized to fit values such as **100%**. The text is bold by default. A native WoW color curve keeps the text white at 40% and above, orange from 20% to below 40%, and red below 20%, including when target health is restricted during combat. The EllesmereUI Toolbox settings control text size (8–48), font, normal/bold style, window resizing lock, position lock, and the background/border. Drag the lower-right corner to resize it up to 320 × 160 pixels; its chosen size is saved. Hold **Shift and drag** to move the window; its position is saved. **Lock Health window position** prevents moving it. It does not change text on Blizzard or EllesmereUI unit frames.
 
 ### Advanced World Map
+
+![Advanced World Map resized with its lower-right resize handle visible.](Docs/Screenshots/advanced-world-map.png)
 
 The map window and its Toolbox border accents use the current character's class color.
 
@@ -44,6 +48,8 @@ Before enabling it, disable the EllesmereUI Blizzard Skins+ World Map skin if it
 
 ### Warmode
 
+![The standalone Warmode window and its DataBars source showing Off.](Docs/Screenshots/warmode.png)
+
 The standalone Warmode window can use default status colors, a custom text color, or the character's class color. Its thin border can be shown or hidden and use a default, custom, or class color.
 
 Displays **On** in green or **Off** in red in a separate window. It opens on the minimum size of 100 × 38 pixels; sizes and position are saved, and the previous default size is migrated to the new minimum. Hover for details about its state, area restrictions, and any reward bonus. A click opens Blizzard's player spells window on the Talents tab containing its War Mode control, loading that interface when needed. Addons cannot reliably switch this restricted Blizzard state directly; this follows the same supported interaction used by ElvUI's War Mode data text. Change the state with Blizzard's **War Mode** control there. Hold **Shift and drag** to move the window; drag the lower-right corner to resize it. Resizing is unlocked by default. The EllesmereUI Toolbox options can show or hide the standalone window, DataBars entry, and Chat sidebar button independently, and adjust window text size, font, normal/bold style, and movement lock. **Lock Warmode window position** prevents moving it. The **Lock Warmode window size** option prevents resizing while leaving movement enabled. Without EllesmereUI, use `/eutgt locksize on` or `/eutgt locksize off`.
@@ -52,9 +58,13 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 
 ### Collection Tracker
 
+![Collection Tracker showing mounts, pets, toys, and achievement points.](Docs/Screenshots/collection-tracker.png)
+
 In the French interface, the account achievement score row is labeled **Hauts faits**.
 
 To display collection counts in EllesmereUI DataBars, enable **Show Collection Tracker in DataBars** and add a **Broker Plugin** block. Select **TCG Toolbox: Collection Tracker** for all enabled categories, **TCG Toolbox: Mounts** for a mount-only block, or **TCG Toolbox: Pets** for a pet-only block. Add both individual sources to show mounts and pets separately. The maximum-count option controls whether each count includes its maximum. The integration retries registration when LibDataBroker becomes available. Existing DataBars blocks using the former `TheCrazyGeek Toolbox: ...` source names must be changed to the corresponding `TCG Toolbox: ...` source.
+
+![A mount count shown in an EllesmereUI DataBars Broker Plugin block.](Docs/Screenshots/collection-databars.png)
 
 The standalone Collection Tracker window has separate color settings for its title, collection labels, and numbers. Each can use the default, a custom color, or the character's class color. Its thin border can be shown or hidden and use a default, custom, or class color. Its collection rows are vertically centered in the window.
 
@@ -72,6 +82,8 @@ Shows the collected and total counts for mounts, pets, and toys, plus the accoun
 Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox registers its settings section at login using the Plugin API; widget access is deferred until the options page is built. EllesmereUI's original files are never modified.
 
 In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, Warmode, and Collection Tracker settings. Use `/eutgt options` or the direct `/eutgtui` command to retry registration and open the Toolbox settings; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API. Health Pourcent, Warmode, and Collection Tracker also register as movable elements in EllesmereUI Unlock Mode when their windows are enabled and their position is unlocked; moving them there saves their positions in the Toolbox settings.
+
+![The Toolbox settings section in EllesmereUI's options sidebar.](Docs/Screenshots/toolbox-options.png)
 
 ## In-game commands
 
