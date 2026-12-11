@@ -194,7 +194,12 @@ local function BuildAchievementEntries()
             end
         end
     end
-    table.sort(entries, function(a, b) return (a.name or "") < (b.name or "") end)
+    table.sort(entries, function(a, b)
+        local aDate = (a.year or 0) * 10000 + (a.month or 0) * 100 + (a.day or 0)
+        local bDate = (b.year or 0) * 10000 + (b.month or 0) * 100 + (b.day or 0)
+        if aDate ~= bDate then return aDate > bDate end
+        return (a.name or "") < (b.name or "")
+    end)
     return entries
 end
 
@@ -337,7 +342,7 @@ local function MovePhotoSubject(horizontal, vertical)
 end
 
 local function GetPositionDragScale()
-    local scale = UIParent:GetEffectiveScale()
+    local scale = canvas and canvas:GetEffectiveScale() or UIParent:GetEffectiveScale()
     local width, height = GetScreenWidth() * scale, GetScreenHeight() * scale
     return math.sqrt(width * width + height * height)
 end
