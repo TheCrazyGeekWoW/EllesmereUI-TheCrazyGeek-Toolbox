@@ -17,9 +17,13 @@ local module = {
             companion = { x = 0, y = 0, z = 0, facing = 0 },
             mount = { x = 0, y = 0, z = 0, facing = 0 },
         },
-        window = { width = 1050, height = 720, point = "CENTER", x = 0, y = 0 },
+        window = { width = 1280, height = 720, point = "CENTER", x = 0, y = 0 },
     },
 }
+
+local WINDOW_ASPECT_RATIO = 16 / 9
+local WINDOW_MIN_WIDTH = 960
+local WINDOW_MAX_WIDTH = 1920
 
 local frame
 local stage
@@ -44,9 +48,9 @@ local achievementDescription
 local achievementReward
 local achievementPoints
 local achievementDate
-local mountEntries = {}
-local petEntries = {}
-local achievementEntries = {}
+local mountEntries
+local petEntries
+local achievementEntries
 local pickerType = "mount"
 local pickerMatches = {}
 local BACKGROUND_PATHS = {
@@ -64,76 +68,80 @@ local function SafeCall(func, ...)
     return unpack(result, 2, result.n)
 end
 
+local function GetMountEntryByID(mountID)
+    if not (C_MountJournal and C_MountJournal.GetMountInfoByID) then return nil end
+    local info = Pack(pcall(C_MountJournal.GetMountInfoByID, mountID))
+    if not info[1] or not info[2] or info[12] ~= true then return nil end
+
+    local displayID, description, source, isSelfMount, _, modelSceneID, animID, spellVisualKitID, disablePlayerMountPreview =
+        SafeCall(C_MountJournal.GetMountInfoExtraByID, mountID)
+    if not displayID and C_MountJournal.GetMountAllCreatureDisplayInfoByID then
+        local allDisplays = SafeCall(C_MountJournal.GetMountAllCreatureDisplayInfoByID, mountID)
+        if type(allDisplays) == "table" then
+            for _, display in ipairs(allDisplays) do
+                if type(display) == "table" and display.creatureDisplayID and (display.isVisible ~= false) then
+                    displayID = display.creatureDisplayID
+                    break
+                end
+            end
+            if not displayID and type(allDisplays[1]) == "table" then
+                displayID = allDisplays[1].creatureDisplayID
+            end
+        end
+    end
+    if type(displayID) ~= "number" then return nil end
+    return {
+        id = mountID,
+        name = info[2],
+        icon = info[4],
+        displayID = displayID,
+        description = description,
+        source = source,
+        isSelfMount = isSelfMount,
+        modelSceneID = modelSceneID,
+        animID = animID,
+        spellVisualKitID = spellVisualKitID,
+        disablePlayerMountPreview = disablePlayerMountPreview,
+    }
+end
+
 local function BuildMountEntries()
     local entries = {}
-    if not (C_MountJournal and C_MountJournal.GetMountIDs and C_MountJournal.GetMountInfoByID) then
-        return entries
-    end
-
+    if not (C_MountJournal and C_MountJournal.GetMountIDs) then return entries end
     local mountIDs = SafeCall(C_MountJournal.GetMountIDs)
     if type(mountIDs) ~= "table" then return entries end
     for _, mountID in ipairs(mountIDs) do
-        local info = Pack(pcall(C_MountJournal.GetMountInfoByID, mountID))
-        if info[1] and info[2] and info[12] == true then
-            local displayID, description, source, isSelfMount, _, modelSceneID, animID, spellVisualKitID, disablePlayerMountPreview =
-                SafeCall(C_MountJournal.GetMountInfoExtraByID, mountID)
-            if not displayID and C_MountJournal.GetMountAllCreatureDisplayInfoByID then
-                local allDisplays = SafeCall(C_MountJournal.GetMountAllCreatureDisplayInfoByID, mountID)
-                if type(allDisplays) == "table" then
-                    for _, display in ipairs(allDisplays) do
-                        if type(display) == "table" and display.creatureDisplayID and (display.isVisible ~= false) then
-                            displayID = display.creatureDisplayID
-                            break
-                        end
-                    end
-                    if not displayID and type(allDisplays[1]) == "table" then
-                        displayID = allDisplays[1].creatureDisplayID
-                    end
-                end
-            end
-            if type(displayID) == "number" then
-                entries[#entries + 1] = {
-                    id = mountID,
-                    name = info[2],
-                    icon = info[4],
-                    displayID = displayID,
-                    description = description,
-                    source = source,
-                    isSelfMount = isSelfMount,
-                    modelSceneID = modelSceneID,
-                    animID = animID,
-                    spellVisualKitID = spellVisualKitID,
-                    disablePlayerMountPreview = disablePlayerMountPreview,
-                }
-            end
-        end
+        local entry = GetMountEntryByID(mountID)
+        if entry then entries[#entries + 1] = entry end
     end
     table.sort(entries, function(a, b) return (a.name or "") < (b.name or "") end)
     return entries
 end
 
+local function GetPetEntryByID(petID)
+    if not (C_PetJournal and C_PetJournal.GetPetInfoTableByPetID) then return nil end
+    local info = SafeCall(C_PetJournal.GetPetInfoTableByPetID, petID)
+    if type(info) ~= "table" or type(info.speciesID) ~= "number" or type(info.displayID) ~= "number" then return nil end
+    return {
+        id = petID,
+        speciesID = info.speciesID,
+        name = info.customName or info.name or tostring(info.speciesID),
+        icon = info.icon,
+        displayID = info.displayID,
+        creatureID = info.creatureID,
+        level = info.petLevel,
+        description = info.description,
+    }
+end
+
 local function BuildPetEntries()
     local entries = {}
-    if not (C_PetJournal and C_PetJournal.GetOwnedPetIDs and C_PetJournal.GetPetInfoTableByPetID) then
-        return entries
-    end
+    if not (C_PetJournal and C_PetJournal.GetOwnedPetIDs) then return entries end
     local petIDs = SafeCall(C_PetJournal.GetOwnedPetIDs)
     if type(petIDs) ~= "table" then return entries end
-
     for _, petID in ipairs(petIDs) do
-        local info = SafeCall(C_PetJournal.GetPetInfoTableByPetID, petID)
-        if type(info) == "table" and type(info.speciesID) == "number" and type(info.displayID) == "number" then
-            entries[#entries + 1] = {
-                id = petID,
-                speciesID = info.speciesID,
-                name = info.customName or info.name or tostring(info.speciesID),
-                icon = info.icon,
-                displayID = info.displayID,
-                creatureID = info.creatureID,
-                level = info.petLevel,
-                description = info.description,
-            }
-        end
+        local entry = GetPetEntryByID(petID)
+        if entry then entries[#entries + 1] = entry end
     end
     table.sort(entries, function(a, b) return (a.name or "") < (b.name or "") end)
     return entries
@@ -170,14 +178,46 @@ local function BuildAchievementEntries()
     return entries
 end
 
-local function RefreshCollections()
-    mountEntries = BuildMountEntries()
-    petEntries = BuildPetEntries()
-    achievementEntries = BuildAchievementEntries()
+local function GetAchievementEntryByID(achievementID)
+    if type(achievementID) ~= "number" or not GetAchievementInfo then return nil end
+    local id, name, points, completed, month, day, year, description, _, icon, rewardText, isGuild, _, _, isStatistic =
+        SafeCall(GetAchievementInfo, achievementID)
+    if id ~= achievementID or not completed or isGuild or isStatistic then return nil end
+    return {
+        id = id,
+        name = name,
+        points = points,
+        description = description,
+        rewardText = rewardText,
+        month = month,
+        day = day,
+        year = year,
+        icon = icon,
+    }
+end
+
+local function RefreshCollections(kind)
+    if kind == "mount" then
+        mountEntries = BuildMountEntries()
+    elseif kind == "pet" then
+        petEntries = BuildPetEntries()
+    elseif kind == "achievement" then
+        achievementEntries = BuildAchievementEntries()
+    end
+end
+
+local function EnsureCollections(kind)
+    if kind == "mount" and not mountEntries then
+        RefreshCollections("mount")
+    elseif kind == "pet" and not petEntries then
+        RefreshCollections("pet")
+    elseif kind == "achievement" and not achievementEntries then
+        RefreshCollections("achievement")
+    end
 end
 
 local function FindByID(entries, id)
-    if id == nil then return nil end
+    if id == nil or type(entries) ~= "table" then return nil end
     for _, entry in ipairs(entries) do
         if entry.id == id then return entry end
     end
@@ -323,7 +363,6 @@ end
 local function RefreshScene()
     if not frame then return end
     local settings = ns:GetModuleSettings("MountPetPhotoStudio")
-    if not mountEntries or not petEntries or not achievementEntries then RefreshCollections() end
 
     ApplyBackground()
     companionIcon:SetTexture(nil)
@@ -336,9 +375,19 @@ local function RefreshScene()
     achievementPoints:SetText("")
     achievementDate:SetText("")
 
-    local mount = FindByID(mountEntries, settings.selectedMountID)
-    local pet = FindByID(petEntries, settings.selectedPetID)
-    local achievement = FindByID(achievementEntries, settings.selectedAchievementID)
+    local mount
+    if settings.companionType == "mount" then
+        mount = FindByID(mountEntries, settings.selectedMountID) or GetMountEntryByID(settings.selectedMountID)
+    end
+    local pet
+    if settings.companionType == "pet" then
+        pet = FindByID(petEntries, settings.selectedPetID) or GetPetEntryByID(settings.selectedPetID)
+    end
+    local achievement
+    if settings.showAchievement then
+        achievement = FindByID(achievementEntries, settings.selectedAchievementID)
+            or GetAchievementEntryByID(settings.selectedAchievementID)
+    end
 
     local function PositionStandaloneModels()
         playerModel:ClearAllPoints()
@@ -537,6 +586,7 @@ end
 
 local function OpenPicker(kind)
     pickerType = kind
+    EnsureCollections(kind)
     pickerSearch:SetText("")
     picker.tabs.mount:SetText(ns.locale.PHOTO_STUDIO_MODE_MOUNT)
     picker.tabs.pet:SetText(ns.locale.PHOTO_STUDIO_MODE_PET)
@@ -711,6 +761,7 @@ local function CreatePicker()
     for _, spec in ipairs(tabSpecs) do
         local tab = MakeButton(picker, spec.label, 120, function()
             pickerType = spec.key
+            EnsureCollections(pickerType)
             pickerSearch:SetText("")
             RenderPicker()
         end)
@@ -768,7 +819,7 @@ local function CreateWindow()
     frame:SetFrameStrata("DIALOG")
     frame:SetFrameLevel(50)
     frame:SetResizable(true)
-    frame:SetResizeBounds(850, 560, 2560, 1440)
+    frame:SetResizeBounds(WINDOW_MIN_WIDTH, 540, WINDOW_MAX_WIDTH, 1080)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
@@ -952,10 +1003,18 @@ local function CreateWindow()
         SaveWindowState()
     end)
     frame:SetScript("OnSizeChanged", function(self, width, height)
-        if not self.screenshotMode then
-            window.width, window.height = width, height
-            ApplyBackground()
+        if self.screenshotMode then return end
+        if not self.adjustingAspectRatio then
+            local targetHeight = width / WINDOW_ASPECT_RATIO
+            if math.abs(height - targetHeight) > 0.5 then
+                self.adjustingAspectRatio = true
+                self:SetHeight(targetHeight)
+                self.adjustingAspectRatio = false
+                height = targetHeight
+            end
         end
+        window.width, window.height = width, height
+        ApplyBackground()
     end)
 
     CreateBackgroundPicker()
@@ -981,7 +1040,6 @@ function module:Open()
         ns:SetModuleEnabled("MountPetPhotoStudio", true)
     end
     if not frame then return end
-    RefreshCollections()
     RefreshScene()
     frame:SetPropagateKeyboardInput(true)
     frame:Show()
@@ -1033,23 +1091,41 @@ function module:Enable()
     for key, value in pairs(module.defaults.window) do
         if settings.window[key] == nil then settings.window[key] = value end
     end
-    RefreshCollections()
+    settings.window.width = math.max(WINDOW_MIN_WIDTH, math.min(WINDOW_MAX_WIDTH,
+        tonumber(settings.window.width) or module.defaults.window.width))
+    settings.window.height = math.floor(settings.window.width / WINDOW_ASPECT_RATIO + 0.5)
     if not frame then CreateWindow() end
     frame:Hide()
-    RefreshScene()
+    mountEntries, petEntries, achievementEntries = nil, nil, nil
     if not module.events then module.events = CreateFrame("Frame") end
     module.events:UnregisterAllEvents()
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "NEW_MOUNT_ADDED", "PET_JOURNAL_LIST_UPDATE", "ACHIEVEMENT_EARNED" }) do
         pcall(module.events.RegisterEvent, module.events, event)
     end
     module.events:SetScript("OnEvent", function(_, event)
-        RefreshCollections()
-        RefreshScene()
+        if event == "PLAYER_ENTERING_WORLD" then
+            mountEntries, petEntries, achievementEntries = nil, nil, nil
+        elseif event == "NEW_MOUNT_ADDED" then
+            mountEntries = nil
+        elseif event == "PET_JOURNAL_LIST_UPDATE" then
+            petEntries = nil
+        elseif event == "ACHIEVEMENT_EARNED" then
+            achievementEntries = nil
+        end
+
+        if frame and frame:IsShown() then
+            RefreshScene()
+            if picker and picker:IsShown() then
+                EnsureCollections(pickerType)
+                RenderPicker()
+            end
+        end
     end)
 end
 
 function module:Disable()
     if module.events then module.events:UnregisterAllEvents() end
+    mountEntries, petEntries, achievementEntries = nil, nil, nil
     if frame then frame:Hide() end
 end
 
