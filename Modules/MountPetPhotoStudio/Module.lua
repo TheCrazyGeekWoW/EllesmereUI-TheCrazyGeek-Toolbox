@@ -931,16 +931,10 @@ function module:GetFrame()
 end
 
 function module:Toggle()
-    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
-    if not settings.enabled or not frame then
-        ns:SetModuleEnabled("MountPetPhotoStudio", true)
-    elseif frame:IsShown() then
+    if frame and frame:IsShown() then
         frame:Hide()
     else
-        RefreshCollections()
-        RefreshScene()
-        frame:SetPropagateKeyboardInput(true)
-        frame:Show()
+        self:Open()
     end
 end
 
@@ -948,12 +942,12 @@ function module:Open()
     local settings = ns:GetModuleSettings("MountPetPhotoStudio")
     if not settings.enabled or not frame then
         ns:SetModuleEnabled("MountPetPhotoStudio", true)
-    elseif frame then
-        RefreshCollections()
-        RefreshScene()
-        frame:SetPropagateKeyboardInput(true)
-        frame:Show()
     end
+    if not frame then return end
+    RefreshCollections()
+    RefreshScene()
+    frame:SetPropagateKeyboardInput(true)
+    frame:Show()
 end
 
 function module:SetShowCompanionInfo(enabled)
@@ -1004,7 +998,7 @@ function module:Enable()
     end
     RefreshCollections()
     if not frame then CreateWindow() end
-    frame:Show()
+    frame:Hide()
     RefreshScene()
     if not module.events then module.events = CreateFrame("Frame") end
     module.events:UnregisterAllEvents()

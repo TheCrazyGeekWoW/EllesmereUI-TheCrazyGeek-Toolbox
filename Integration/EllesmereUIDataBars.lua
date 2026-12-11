@@ -2,6 +2,7 @@ local _, ns = ...
 
 local warModeModule = ns.modules.WarModeStatus
 local collectionModule = ns.modules.CollectionTracker
+local photoStudioModule = ns.modules.MountPetPhotoStudio
 if not warModeModule then
     return
 end
@@ -124,6 +125,29 @@ local function InitializeDataBarsIntegration()
             end
         end
         RefreshCollectionDataObject()
+    end
+
+    if photoStudioModule then
+        local photoSourceName = "TCG Toolbox: Studio Photo"
+        local photoDataObject = LDB:GetDataObjectByName(photoSourceName)
+        if not photoDataObject then
+            photoDataObject = LDB:NewDataObject(photoSourceName, {
+                type = "data source",
+                label = ns.locale.MODULE_MOUNT_PET_PHOTO_STUDIO,
+                text = ns.locale.MODULE_MOUNT_PET_PHOTO_STUDIO,
+                icon = "Interface\\Icons\\INV_Misc_Camera_01",
+            })
+        end
+        photoDataObject.label = ns.locale.MODULE_MOUNT_PET_PHOTO_STUDIO
+        photoDataObject.text = ns.locale.MODULE_MOUNT_PET_PHOTO_STUDIO
+        photoDataObject.icon = "Interface\\Icons\\INV_Misc_Camera_01"
+        photoDataObject.OnClick = function(_, button)
+            if button == "LeftButton" then photoStudioModule:Open() end
+        end
+        photoDataObject.OnTooltipShow = function(tooltip)
+            tooltip:SetText(ns.locale.MODULE_MOUNT_PET_PHOTO_STUDIO)
+            tooltip:AddLine(ns.locale.PHOTO_STUDIO_OPEN, 0.8, 0.85, 0.9, true)
+        end
     end
 
     dataObject.OnClick = function(_, button)
