@@ -21,7 +21,9 @@ local module = {
     },
 }
 
-local WINDOW_ASPECT_RATIO = 16 / 9
+local CANVAS_WIDTH = 1920
+local CANVAS_HEIGHT = 1080
+local WINDOW_ASPECT_RATIO = CANVAS_WIDTH / CANVAS_HEIGHT
 local WINDOW_MIN_WIDTH = 960
 local WINDOW_MAX_WIDTH = 1920
 local CONTROL_BAR_HEIGHT = 66
@@ -35,6 +37,7 @@ local function GetMaxWindowWidth()
 end
 
 local frame
+local canvas
 local stage
 local backgroundTexture
 local dragOverlay
@@ -77,6 +80,12 @@ local function SafeCall(func, ...)
     local result = Pack(pcall(func, ...))
     if not result[1] then return nil end
     return unpack(result, 2, result.n)
+end
+
+local function ScaleFontString(fontString, factor)
+    if not fontString or type(fontString.GetFont) ~= "function" or type(fontString.SetFont) ~= "function" then return end
+    local font, size, flags = fontString:GetFont()
+    if font and size then fontString:SetFont(font, size * factor, flags) end
 end
 
 local function GetMountEntryByID(mountID)
@@ -563,7 +572,7 @@ end
 
 local function UpdatePickerRows(offset)
     if not picker then return end
-    local rowHeight = 38
+    local rowHeight = 57
     local first = math.floor((offset or 0) / rowHeight) + 1
     for rowIndex, row in ipairs(pickerRows) do
         local entry = pickerMatches[first + rowIndex - 1]
@@ -608,7 +617,7 @@ local function RenderPicker()
         end
     end
 
-    local rowHeight = 38
+    local rowHeight = 57
     picker.scrollChild:SetHeight(math.max(1, #pickerMatches * rowHeight))
     picker.scrollFrame:SetVerticalScroll(0)
     picker.resultText:SetText(string.format(ns.locale.PHOTO_STUDIO_RESULT_COUNT, #pickerMatches))
@@ -704,7 +713,7 @@ local function ApplyPlayerModelInput(model)
     end)
 end
 
-local function GetModelAtCursor(cursorX)
+local function GetModelAtCursor()
     local settings = ns:GetModuleSettings("MountPetPhotoStudio")
     if settings.companionType == "mount" and mountScene and mountScene:IsShown() then
         return mountScene:GetActorByTag("unwrapped"), "mount"
@@ -713,9 +722,7 @@ local function GetModelAtCursor(cursorX)
     local hasSeparateCompanion = (settings.companionType == "pet")
         or (settings.companionType == "mount" and companionModel and companionModel:IsShown())
     if hasSeparateCompanion and playerModel and companionModel then
-        local scale = UIParent:GetEffectiveScale()
-        local midpoint = stage:GetLeft() + stage:GetWidth() / 2
-        if cursorX / scale >= midpoint then
+        if companionModel:IsMouseOver() then
             return companionModel, GetTransformKeyForModel(companionModel)
         end
     end
@@ -731,7 +738,7 @@ local function ApplySceneDragInput()
     dragOverlay:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" then return end
         local cursorX, cursorY = GetCursorPosition()
-        local model, key = GetModelAtCursor(cursorX)
+        local model, key = GetModelAtCursor()
         if not model then return end
         local transform = GetModelTransform(key)
         self.dragModel = model
@@ -769,8 +776,7 @@ local function ApplySceneDragInput()
             mountScene:SetCameraPosition(home.x - home.fx * offset, home.y - home.fy * offset, home.z - home.fz * offset)
             return
         end
-        local cursorX = GetCursorPosition()
-        local model = GetModelAtCursor(cursorX)
+        local model = GetModelAtCursor()
         if not model or not model.SetCamDistanceScale then return end
         model.zoomScale = math.max(0.35, math.min(3, (model.zoomScale or 1) - delta * 0.1))
         model:SetCamDistanceScale(model.zoomScale)
@@ -842,8 +848,8 @@ local function ToggleBackgroundPicker()
 end
 
 local function CreatePicker()
-    picker = CreateFrame("Frame", "EUTGTPhotoStudioPicker", frame, "BackdropTemplate")
-    picker:SetSize(410, 500)
+    picker = CreateFrame("Frame", "EUTGTPhotoStudioPicker", canvas, "BackdropTemplate")
+    picker:SetSize(615, 750)
     picker:SetPoint("CENTER")
     picker:SetFrameStrata("FULLSCREEN_DIALOG")
     picker:SetFrameLevel(frame:GetFrameLevel() + 50)
@@ -852,7 +858,8 @@ local function CreatePicker()
     picker:SetBackdropBorderColor(0.2, 0.65, 0.95, 1)
 
     local close = CreateFrame("Button", nil, picker, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -2, -2)
+    close:SetSize(48, 48)
+    close:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -3, -3)
     close:SetScript("OnClick", function() picker:Hide() end)
 
     picker.tabs = {}
@@ -863,23 +870,26 @@ local function CreatePicker()
     }
     local previous
     for _, spec in ipairs(tabSpecs) do
-        local tab = MakeButton(picker, spec.label, 120, function()
+        local tab = MakeButton(picker, spec.label, 180, function()
             pickerType = spec.key
             EnsureCollections(pickerType)
             pickerSearch:SetText("")
             RenderPicker()
         end)
-        if previous then tab:SetPoint("LEFT", previous, "RIGHT", 2, 0)
-        else tab:SetPoint("TOPLEFT", picker, "TOPLEFT", 8, -8) end
+        tab:SetSize(180, 39)
+        ScaleFontString(tab:GetFontString(), 1.5)
+        if previous then tab:SetPoint("LEFT", previous, "RIGHT", 3, 0)
+        else tab:SetPoint("TOPLEFT", picker, "TOPLEFT", 12, -12) end
         picker.tabs[spec.key] = tab
         previous = tab
     end
 
     pickerSearch = CreateFrame("EditBox", nil, picker, "InputBoxTemplate")
-    pickerSearch:SetSize(280, 24)
-    pickerSearch:SetPoint("TOPLEFT", picker, "TOPLEFT", 14, -43)
+    pickerSearch:SetSize(420, 36)
+    ScaleFontString(pickerSearch, 1.5)
+    pickerSearch:SetPoint("TOPLEFT", picker, "TOPLEFT", 21, -64)
     pickerSearch:SetAutoFocus(false)
-    pickerSearch:SetTextInsets(6, 6, 0, 0)
+    pickerSearch:SetTextInsets(9, 9, 0, 0)
     pickerSearch:SetScript("OnTextChanged", RenderPicker)
     pickerSearch:SetScript("OnEscapePressed", function(self)
         picker:Hide()
@@ -887,26 +897,28 @@ local function CreatePicker()
     end)
 
     picker.resultText = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    picker.resultText:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -14, -48)
+    ScaleFontString(picker.resultText, 1.5)
+    picker.resultText:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -21, -72)
 
     picker.scrollFrame = CreateFrame("ScrollFrame", nil, picker, "UIPanelScrollFrameTemplate")
-    picker.scrollFrame:SetPoint("TOPLEFT", picker, "TOPLEFT", 10, -74)
-    picker.scrollFrame:SetPoint("BOTTOMRIGHT", picker, "BOTTOMRIGHT", -30, 12)
+    picker.scrollFrame:SetPoint("TOPLEFT", picker, "TOPLEFT", 15, -111)
+    picker.scrollFrame:SetPoint("BOTTOMRIGHT", picker, "BOTTOMRIGHT", -45, 18)
     picker.scrollFrame:SetScript("OnVerticalScroll", function(_, offset) UpdatePickerRows(offset) end)
     picker.scrollChild = CreateFrame("Frame", nil, picker.scrollFrame)
-    picker.scrollChild:SetSize(365, 1)
+    picker.scrollChild:SetSize(548, 1)
     picker.scrollFrame:SetScrollChild(picker.scrollChild)
 
     for index = 1, 11 do
         local row = CreateFrame("Button", nil, picker.scrollChild)
-        row:SetSize(360, 36)
-        row:SetPoint("TOPLEFT", picker.scrollChild, "TOPLEFT", 0, -(index - 1) * 38)
+        row:SetSize(540, 54)
+        row:SetPoint("TOPLEFT", picker.scrollChild, "TOPLEFT", 0, -(index - 1) * 57)
         row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(28, 28)
-        row.icon:SetPoint("LEFT", row, "LEFT", 3, 0)
+        row.icon:SetSize(42, 42)
+        row.icon:SetPoint("LEFT", row, "LEFT", 5, 0)
         row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        row.label:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
-        row.label:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        ScaleFontString(row.label, 1.5)
+        row.label:SetPoint("LEFT", row.icon, "RIGHT", 12, 0)
+        row.label:SetPoint("RIGHT", row, "RIGHT", -9, 0)
         row.label:SetJustifyH("LEFT")
         row:SetScript("OnClick", function(self)
             if self.entry then SelectEntry(self.entry) end
@@ -948,11 +960,15 @@ local function CreateWindow()
     local window = ns:GetModuleSettings("MountPetPhotoStudio").window
     frame:SetSize(window.width, window.height)
     frame:SetPoint(window.point or "CENTER", UIParent, window.relativePoint or window.point or "CENTER", window.x or 0, window.y or 0)
+    canvas = CreateFrame("Frame", nil, frame)
+    canvas:SetSize(CANVAS_WIDTH, CANVAS_HEIGHT)
+    canvas:SetPoint("CENTER", frame, "CENTER")
+    canvas:SetScale(window.width / CANVAS_WIDTH)
 
-    local header = CreateFrame("Frame", nil, frame)
-    header:SetHeight(28)
-    header:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
-    header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -2)
+    local header = CreateFrame("Frame", nil, canvas)
+    header:SetHeight(42)
+    header:SetPoint("TOPLEFT", canvas, "TOPLEFT", 3, -3)
+    header:SetPoint("TOPRIGHT", canvas, "TOPRIGHT", -3, -3)
     header:EnableMouse(true)
     header:RegisterForDrag("LeftButton")
     header:SetScript("OnDragStart", function() frame:StartMoving() end)
@@ -964,15 +980,17 @@ local function CreateWindow()
     header.texture:SetAllPoints(header)
     header.texture:SetColorTexture(0.015, 0.015, 0.025, 0.94)
     local windowTitle = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    windowTitle:SetPoint("LEFT", header, "LEFT", 12, 0)
+    ScaleFontString(windowTitle, 1.5)
+    windowTitle:SetPoint("LEFT", header, "LEFT", 18, 0)
     windowTitle:SetText(module.title)
     local closeHeader = CreateFrame("Button", nil, header, "UIPanelCloseButton")
-    closeHeader:SetPoint("RIGHT", header, "RIGHT", 2, 0)
+    closeHeader:SetSize(48, 48)
+    closeHeader:SetPoint("RIGHT", header, "RIGHT", 3, 0)
     closeHeader:SetScript("OnClick", function() frame:Hide() end)
 
-    stage = CreateFrame("Frame", nil, frame)
-    stage:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -82)
-    stage:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 12)
+    stage = CreateFrame("Frame", nil, canvas)
+    stage:SetPoint("TOPLEFT", canvas, "TOPLEFT", 18, -123)
+    stage:SetPoint("BOTTOMRIGHT", canvas, "BOTTOMRIGHT", -18, 18)
 
     backgroundTexture = stage:CreateTexture(nil, "BACKGROUND")
     backgroundTexture:SetAllPoints(stage)
@@ -995,58 +1013,64 @@ local function CreateWindow()
     ApplySceneDragInput()
 
     companionCard = CreateFrame("Frame", nil, stage, "BackdropTemplate")
-    companionCard:SetSize(620, 54)
-    companionCard:SetPoint("TOP", stage, "TOP", 0, -8)
+    companionCard:SetSize(930, 81)
+    companionCard:SetPoint("TOP", stage, "TOP", 0, -12)
     companionCard:SetFrameLevel(stage:GetFrameLevel() + 10)
     companionCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
     companionCard:SetBackdropColor(0.015, 0.015, 0.02, 0.88)
     companionCard:SetBackdropBorderColor(0.68, 0.47, 0.16, 1)
     companionIcon = companionCard:CreateTexture(nil, "OVERLAY")
-    companionIcon:SetSize(38, 38)
-    companionIcon:SetPoint("LEFT", companionCard, "LEFT", 14, 0)
+    companionIcon:SetSize(57, 57)
+    companionIcon:SetPoint("LEFT", companionCard, "LEFT", 21, 0)
     companionTitle = companionCard:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
     local titleFont, titleSize, titleFlags = companionTitle:GetFont()
-    if titleFont and titleSize then companionTitle:SetFont(titleFont, titleSize * 1.1, titleFlags) end
-    companionTitle:SetPoint("CENTER", companionCard, "CENTER", 18, 0)
-    companionTitle:SetWidth(540)
+    if titleFont and titleSize then companionTitle:SetFont(titleFont, titleSize * 1.65, titleFlags) end
+    companionTitle:SetPoint("CENTER", companionCard, "CENTER", 27, 0)
+    companionTitle:SetWidth(810)
     companionTitle:SetJustifyH("CENTER")
     companionCard:Hide()
 
-    companionInfo = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    companionInfo:SetPoint("BOTTOM", frame, "BOTTOM", 0, 205)
-    companionInfo:SetWidth(800)
+    companionInfo = canvas:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    ScaleFontString(companionInfo, 1.5)
+    companionInfo:SetPoint("BOTTOM", canvas, "BOTTOM", 0, 307.5)
+    companionInfo:SetWidth(1200)
     companionInfo:SetJustifyH("CENTER")
     companionInfo:SetWordWrap(true)
 
-    achievementCard = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    achievementCard:SetSize(570, 108)
-    achievementCard:SetPoint("BOTTOM", frame, "BOTTOM", 0, 50)
-    achievementCard:SetFrameLevel(frame:GetFrameLevel() + 5)
-    achievementCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+    achievementCard = CreateFrame("Frame", nil, canvas, "BackdropTemplate")
+    achievementCard:SetSize(855, 162)
+    achievementCard:SetPoint("BOTTOM", canvas, "BOTTOM", 0, 75)
+    achievementCard:SetFrameLevel(canvas:GetFrameLevel() + 5)
+    achievementCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 3 })
     achievementCard:SetBackdropColor(0.015, 0.015, 0.02, 0.94)
     achievementCard:SetBackdropBorderColor(0.68, 0.47, 0.16, 1)
     achievementIcon = achievementCard:CreateTexture(nil, "ARTWORK")
-    achievementIcon:SetSize(54, 54)
-    achievementIcon:SetPoint("LEFT", achievementCard, "LEFT", 12, 0)
+    achievementIcon:SetSize(81, 81)
+    achievementIcon:SetPoint("LEFT", achievementCard, "LEFT", 18, 0)
     achievementTitle = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    achievementTitle:SetPoint("TOPLEFT", achievementCard, "TOPLEFT", 78, -12)
-    achievementTitle:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -92, -12)
+    ScaleFontString(achievementTitle, 1.5)
+    achievementTitle:SetPoint("TOPLEFT", achievementCard, "TOPLEFT", 117, -18)
+    achievementTitle:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -138, -18)
     achievementTitle:SetJustifyH("CENTER")
     achievementTitle:SetTextColor(0.45, 0.84, 1)
     achievementDescription = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    achievementDescription:SetPoint("TOPLEFT", achievementTitle, "BOTTOMLEFT", 0, -4)
-    achievementDescription:SetPoint("TOPRIGHT", achievementTitle, "BOTTOMRIGHT", 0, -4)
+    ScaleFontString(achievementDescription, 1.5)
+    achievementDescription:SetPoint("TOPLEFT", achievementTitle, "BOTTOMLEFT", 0, -6)
+    achievementDescription:SetPoint("TOPRIGHT", achievementTitle, "BOTTOMRIGHT", 0, -6)
     achievementDescription:SetJustifyH("CENTER")
     achievementDescription:SetWordWrap(true)
     achievementReward = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    achievementReward:SetPoint("BOTTOM", achievementCard, "BOTTOM", 0, 8)
+    ScaleFontString(achievementReward, 1.5)
+    achievementReward:SetPoint("BOTTOM", achievementCard, "BOTTOM", 0, 12)
     achievementReward:SetTextColor(1, 0.82, 0.12)
     achievementPoints = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    achievementPoints:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -12, -15)
+    ScaleFontString(achievementPoints, 1.5)
+    achievementPoints:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -18, -22.5)
     achievementPoints:SetJustifyH("RIGHT")
     achievementPoints:SetTextColor(1, 0.82, 0.12)
     achievementDate = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    achievementDate:SetPoint("BOTTOMRIGHT", achievementCard, "BOTTOMRIGHT", -12, 9)
+    ScaleFontString(achievementDate, 1.5)
+    achievementDate:SetPoint("BOTTOMRIGHT", achievementCard, "BOTTOMRIGHT", -18, 13.5)
     achievementDate:SetJustifyH("RIGHT")
     achievementDate:SetTextColor(0.92, 0.78, 0.36)
     achievementCard:Hide()
@@ -1129,6 +1153,9 @@ local function CreateWindow()
         SaveWindowState()
     end)
     frame:SetScript("OnSizeChanged", function(self, width, height)
+        if canvas and width > 0 then
+            canvas:SetScale(width / CANVAS_WIDTH)
+        end
         if self.screenshotMode then return end
         if not self.adjustingAspectRatio then
             local targetHeight = width / WINDOW_ASPECT_RATIO
