@@ -193,14 +193,36 @@ local function GetModelTransform(key)
     for _, field in ipairs({ "x", "y", "z", "facing" }) do
         if type(transform[field]) ~= "number" then transform[field] = 0 end
     end
+    transform.x = math.max(-0.45, math.min(0.45, transform.x))
+    transform.y = math.max(-0.45, math.min(0.45, transform.y))
     return transform
 end
 
 local function ApplyModelTransform(model, key)
     if not model then return end
     local transform = GetModelTransform(key)
-    SafeCall(model.SetPosition, model, transform.x, transform.y, transform.z)
-    SafeCall(model.SetFacing, model, transform.facing)
+    local base = model.photoStudioBasePosition or { x = 0, y = 0, z = 0 }
+    SafeCall(model.SetPosition, model, base.x + transform.x, base.y + transform.y, base.z + transform.z)
+    SafeCall(model.SetFacing, model, (model.photoStudioBaseFacing or 0) + transform.facing)
+end
+
+local function CaptureModelBaseTransform(model)
+    if not model then return end
+    local x, y, z = SafeCall(model.GetPosition, model)
+    model.photoStudioBasePosition = {
+        x = type(x) == "number" and x or 0,
+        y = type(y) == "number" and y or 0,
+        z = type(z) == "number" and z or 0,
+    }
+    local facing = SafeCall(model.GetFacing, model)
+    model.photoStudioBaseFacing = type(facing) == "number" and facing or 0
+end
+
+local function RestoreModelBaseTransform(model)
+    if not model or not model.photoStudioBasePosition then return end
+    local base = model.photoStudioBasePosition
+    SafeCall(model.SetPosition, model, base.x, base.y, base.z)
+    SafeCall(model.SetFacing, model, model.photoStudioBaseFacing or 0)
 end
 
 local function ApplyFreezeState()
@@ -230,7 +252,7 @@ local function RotatePhotoSubject(direction)
 
     local transform = GetModelTransform(key)
     transform.facing = transform.facing + direction * math.rad(30)
-    SafeCall(model.SetFacing, model, transform.facing)
+    ApplyModelTransform(model, key)
 end
 
 local function GetPositionDragScale()
@@ -354,6 +376,7 @@ local function RefreshScene()
                 end)
                 mountScene:AttachPlayerToMount(mountActor, mount.animID, mount.isSelfMount,
                     mount.disablePlayerMountPreview, mount.spellVisualKitID, useNativeForm)
+                CaptureModelBaseTransform(mountActor)
                 ApplyModelTransform(mountActor, "mount")
                 InitializeMountSceneCamera()
                 C_Timer.After(0.15, InitializeMountSceneCamera)
@@ -362,10 +385,14 @@ local function RefreshScene()
                 PositionStandaloneModels()
                 playerModel:Show()
                 companionModel:Show()
+                RestoreModelBaseTransform(playerModel)
+                RestoreModelBaseTransform(companionModel)
                 playerModel:ClearModel()
                 companionModel:ClearModel()
                 SafeCall(playerModel.SetUnit, playerModel, "player")
                 companionModel:SetDisplayInfo(mount.displayID)
+                CaptureModelBaseTransform(playerModel)
+                CaptureModelBaseTransform(companionModel)
                 ApplyModelTransform(playerModel, "player")
                 ApplyModelTransform(companionModel, "mount")
             end
@@ -374,10 +401,14 @@ local function RefreshScene()
             PositionStandaloneModels()
             playerModel:Show()
             companionModel:Show()
+            RestoreModelBaseTransform(playerModel)
+            RestoreModelBaseTransform(companionModel)
             playerModel:ClearModel()
             companionModel:ClearModel()
             SafeCall(playerModel.SetUnit, playerModel, "player")
             companionModel:SetDisplayInfo(mount.displayID)
+            CaptureModelBaseTransform(playerModel)
+            CaptureModelBaseTransform(companionModel)
             ApplyModelTransform(playerModel, "player")
             ApplyModelTransform(companionModel, "mount")
         end
@@ -387,12 +418,16 @@ local function RefreshScene()
     elseif settings.companionType == "pet" and pet then
         PositionStandaloneModels()
         playerModel:Show()
+        RestoreModelBaseTransform(playerModel)
         playerModel:ClearModel()
         SafeCall(playerModel.SetUnit, playerModel, "player")
         playerModel:SetCamDistanceScale(playerModel.zoomScale or 1)
         companionModel:Show()
+        RestoreModelBaseTransform(companionModel)
         companionModel:ClearModel()
         companionModel:SetCreature(pet.creatureID or 0, pet.displayID)
+        CaptureModelBaseTransform(playerModel)
+        CaptureModelBaseTransform(companionModel)
         ApplyModelTransform(playerModel, "player")
         ApplyModelTransform(companionModel, "companion")
         companionModel:SetCamDistanceScale(companionModel.zoomScale or 1)
@@ -403,9 +438,11 @@ local function RefreshScene()
     else
         PositionStandaloneModels()
         playerModel:Show()
+        RestoreModelBaseTransform(playerModel)
         playerModel:ClearModel()
         SafeCall(playerModel.SetUnit, playerModel, "player")
         playerModel:SetCamDistanceScale(playerModel.zoomScale or 1)
+        CaptureModelBaseTransform(playerModel)
         if settings.companionType == "mount" and mount then
             companionTitle:SetText(mount.name or "")
             companionIcon:SetTexture(mount.icon)
@@ -535,7 +572,7 @@ local function ApplyCameraInput(modelScene)
         transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
         transform.y = self.dragStartPosition[2] + (y - self.dragStartY) / divisor
         transform.z = self.dragStartPosition[3]
-        SafeCall(self.dragActor.SetPosition, self.dragActor, transform.x, transform.y, transform.z)
+        ApplyModelTransform(self.dragActor, "mount")
     end)
     modelScene:SetScript("OnMouseWheel", function(self, delta)
         local home = self.cameraHome
@@ -575,7 +612,7 @@ local function ApplyPlayerModelInput(model)
             transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
             transform.y = self.dragStartPosition[2] + (y - self.dragStartY) / divisor
             transform.z = self.dragStartPosition[3]
-            SafeCall(self.SetPosition, self, transform.x, transform.y, transform.z)
+            ApplyModelTransform(self, transformKey)
         else
             self.dragging = false
         end
@@ -779,7 +816,7 @@ local function CreateWindow()
 
     stage = CreateFrame("Frame", nil, frame)
     stage:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -82)
-    stage:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 112)
+    stage:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 12)
 
     backgroundTexture = stage:CreateTexture(nil, "BACKGROUND")
     backgroundTexture:SetAllPoints(stage)
@@ -810,14 +847,14 @@ local function CreateWindow()
     companionTitle:SetJustifyH("CENTER")
 
     companionInfo = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    companionInfo:SetPoint("BOTTOM", frame, "BOTTOM", 0, 168)
+    companionInfo:SetPoint("BOTTOM", frame, "BOTTOM", 0, 205)
     companionInfo:SetWidth(800)
     companionInfo:SetJustifyH("CENTER")
     companionInfo:SetWordWrap(true)
 
     achievementCard = CreateFrame("Frame", nil, frame, "BackdropTemplate")
     achievementCard:SetSize(570, 108)
-    achievementCard:SetPoint("BOTTOM", frame, "BOTTOM", 0, 50)
+    achievementCard:SetPoint("BOTTOM", frame, "BOTTOM", 0, 82)
     achievementCard:SetFrameLevel(frame:GetFrameLevel() + 5)
     achievementCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
     achievementCard:SetBackdropColor(0.015, 0.015, 0.02, 0.94)
