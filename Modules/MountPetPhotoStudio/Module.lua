@@ -267,7 +267,14 @@ local function ApplyModelTransform(model, key)
     if not model then return end
     local transform = GetModelTransform(key)
     local base = model.photoStudioBasePosition or { x = 0, y = 0, z = 0 }
-    SafeCall(model.SetPosition, model, base.x + transform.x, base.y + transform.y, base.z + transform.z)
+    local x, y, z = base.x + transform.x, base.y + transform.y, base.z + transform.z
+    local camera = mountScene and mountScene.cameraHome
+    if key == "mount" and type(model.SetYaw) == "function" and camera then
+        x = base.x + camera.rx * transform.x + camera.ux * transform.y
+        y = base.y + camera.ry * transform.x + camera.uy * transform.y
+        z = base.z + camera.rz * transform.x + camera.uz * transform.y + transform.z
+    end
+    SafeCall(model.SetPosition, model, x, y, z)
     local setOrientation = type(model.SetYaw) == "function" and model.SetYaw or model.SetFacing
     SafeCall(setOrientation, model, (model.photoStudioBaseFacing or 0) + transform.facing)
 end
@@ -339,15 +346,39 @@ local function InitializeMountSceneCamera()
     if not mountScene or not mountScene:IsShown() then return end
     local x, y, z = mountScene:GetCameraPosition()
     local forwardX, forwardY, forwardZ = mountScene:GetCameraForward()
+    local rightX, rightY, rightZ = mountScene:GetCameraRight()
+    local upX, upY, upZ = mountScene:GetCameraUp()
     if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number"
-        or type(forwardX) ~= "number" or type(forwardY) ~= "number" or type(forwardZ) ~= "number" then
+        or type(forwardX) ~= "number" or type(forwardY) ~= "number" or type(forwardZ) ~= "number"
+        or type(rightX) ~= "number" or type(rightY) ~= "number" or type(rightZ) ~= "number"
+        or type(upX) ~= "number" or type(upY) ~= "number" or type(upZ) ~= "number" then
         return
     end
 
     local distance = math.sqrt(x * x + y * y + z * z)
     if distance <= 0 then return end
-    mountScene.cameraHome = { x = x, y = y, z = z, fx = forwardX, fy = forwardY, fz = forwardZ, distance = distance }
+    mountScene.cameraHome = {
+        x = x, y = y, z = z,
+        fx = forwardX, fy = forwardY, fz = forwardZ,
+        rx = rightX, ry = rightY, rz = rightZ,
+        ux = upX, uy = upY, uz = upZ,
+        distance = distance,
+    }
     mountScene.cameraZoom = 1
+end
+
+local function ZoomMountScene(delta)
+    if not mountScene or not mountScene:IsShown() then return end
+    local home = mountScene.cameraHome
+    if not home then
+        InitializeMountSceneCamera()
+        home = mountScene.cameraHome
+    end
+    if not home then return end
+
+    mountScene.cameraZoom = math.max(0.12, math.min(2, (mountScene.cameraZoom or 1) - delta * 0.12))
+    local offset = (1 - mountScene.cameraZoom) * home.distance
+    mountScene:SetCameraPosition(home.x + home.fx * offset, home.y + home.fy * offset, home.z + home.fz * offset)
 end
 
 local function ApplyBackground()
@@ -454,9 +485,15 @@ local function RefreshScene()
                 mountScene:AttachPlayerToMount(mountActor, mount.animID, mount.isSelfMount,
                     mount.disablePlayerMountPreview, mount.spellVisualKitID, useNativeForm)
                 CaptureModelBaseTransform(mountActor)
-                ApplyModelTransform(mountActor, "mount")
                 InitializeMountSceneCamera()
-                C_Timer.After(0.15, InitializeMountSceneCamera)
+                ApplyModelTransform(mountActor, "mount")
+                C_Timer.After(0.15, function()
+                    InitializeMountSceneCamera()
+                    if mountScene:IsShown() then
+                        local activeActor = mountScene:GetActorByTag("unwrapped")
+                        if activeActor then ApplyModelTransform(activeActor, "mount") end
+                    end
+                end)
             else
                 mountScene:Hide()
                 PositionStandaloneModels()
@@ -632,45 +669,8 @@ local function OpenPicker(kind)
 end
 
 local function ApplyCameraInput(modelScene)
-    modelScene:EnableMouse(true)
     modelScene:EnableMouseWheel(true)
-    modelScene:SetScript("OnMouseDown", function(self, button)
-        if button ~= "LeftButton" then return end
-        self.dragActor = self:GetActorByTag("unwrapped")
-        if not self.dragActor then return end
-        self.dragStartX, self.dragStartY = GetCursorPosition()
-        self.dragTransform = GetModelTransform("mount")
-        self.dragStartPosition = { self.dragTransform.x, self.dragTransform.y, self.dragTransform.z }
-    end)
-    modelScene:SetScript("OnMouseUp", function(self, button)
-        if button == "LeftButton" then self.dragActor = nil end
-    end)
-    modelScene:SetScript("OnUpdate", function(self)
-        if not self.dragActor or not IsMouseButtonDown("LeftButton") then
-            self.dragActor = nil
-            return
-        end
-        local x, y = GetCursorPosition()
-        local divisor = GetPositionDragScale()
-        if divisor <= 0 then return end
-        local transform = GetModelTransform("mount")
-        transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
-        transform.y = self.dragStartPosition[2] + (y - self.dragStartY) / divisor
-        transform.z = self.dragStartPosition[3]
-        ApplyModelTransform(self.dragActor, "mount")
-    end)
-    modelScene:SetScript("OnMouseWheel", function(self, delta)
-        local home = self.cameraHome
-        if not home then
-            InitializeMountSceneCamera()
-            home = self.cameraHome
-        end
-        if not home then return end
-
-        self.cameraZoom = math.max(0.55, math.min(1.8, (self.cameraZoom or 1) - delta * 0.12))
-        local offset = (self.cameraZoom - 1) * home.distance
-        self:SetCameraPosition(home.x - home.fx * offset, home.y - home.fy * offset, home.z - home.fz * offset)
-    end)
+    modelScene:SetScript("OnMouseWheel", function(_, delta) ZoomMountScene(delta) end)
 end
 
 local function ApplyPlayerModelInput(model)
@@ -767,15 +767,7 @@ local function ApplySceneDragInput()
     end)
     dragOverlay:SetScript("OnMouseWheel", function(_, delta)
         if mountScene and mountScene:IsShown() then
-            local home = mountScene.cameraHome
-            if not home then
-                InitializeMountSceneCamera()
-                home = mountScene.cameraHome
-            end
-            if not home then return end
-            mountScene.cameraZoom = math.max(0.55, math.min(1.8, (mountScene.cameraZoom or 1) - delta * 0.12))
-            local offset = (mountScene.cameraZoom - 1) * home.distance
-            mountScene:SetCameraPosition(home.x - home.fx * offset, home.y - home.fy * offset, home.z - home.fz * offset)
+            ZoomMountScene(delta)
             return
         end
         local cursorX = GetCursorPosition()
