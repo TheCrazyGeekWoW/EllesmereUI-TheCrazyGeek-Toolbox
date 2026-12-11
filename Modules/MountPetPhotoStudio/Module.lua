@@ -24,10 +24,20 @@ local module = {
 local WINDOW_ASPECT_RATIO = 16 / 9
 local WINDOW_MIN_WIDTH = 960
 local WINDOW_MAX_WIDTH = 1920
+local CONTROL_BAR_HEIGHT = 66
+local CONTROL_BAR_GAP = 8
+
+local function GetMaxWindowWidth()
+    local screenWidth = UIParent and UIParent:GetWidth() or WINDOW_MAX_WIDTH
+    local screenHeight = UIParent and UIParent:GetHeight() or 1080
+    local availableHeight = math.max(540, screenHeight - 2 * (CONTROL_BAR_HEIGHT + CONTROL_BAR_GAP))
+    return math.max(WINDOW_MIN_WIDTH, math.min(WINDOW_MAX_WIDTH, screenWidth, availableHeight * WINDOW_ASPECT_RATIO))
+end
 
 local frame
 local stage
 local backgroundTexture
+local dragOverlay
 local mountScene
 local playerModel
 local companionModel
@@ -40,6 +50,7 @@ local pickerSearch
 local pickerRows = {}
 local companionIcon
 local companionTitle
+local companionCard
 local companionInfo
 local achievementCard
 local achievementIcon
@@ -295,6 +306,24 @@ local function RotatePhotoSubject(direction)
     ApplyModelTransform(model, key)
 end
 
+local function MovePhotoSubject(horizontal, vertical)
+    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    local model, key
+    if settings.companionType == "mount" and mountScene and mountScene:IsShown() then
+        model = mountScene:GetActorByTag("unwrapped")
+        key = "mount"
+    else
+        model = playerModel
+        key = "player"
+    end
+    if not model then return end
+
+    local transform = GetModelTransform(key)
+    transform.x = transform.x + horizontal * 0.025
+    transform.y = transform.y + vertical * 0.025
+    ApplyModelTransform(model, key)
+end
+
 local function GetPositionDragScale()
     local scale = UIParent:GetEffectiveScale()
     local width, height = GetScreenWidth() * scale, GetScreenHeight() * scale
@@ -374,6 +403,7 @@ local function RefreshScene()
     achievementReward:SetText("")
     achievementPoints:SetText("")
     achievementDate:SetText("")
+    companionCard:Hide()
 
     local mount
     if settings.companionType == "mount" then
@@ -498,8 +528,6 @@ local function RefreshScene()
         elseif settings.companionType == "pet" and pet then
             companionTitle:SetText(pet.name or "")
             companionIcon:SetTexture(pet.icon)
-        else
-            companionTitle:SetText(ns.locale.PHOTO_STUDIO_NO_COMPANION)
         end
         ApplyModelTransform(playerModel, "player")
     end
@@ -520,6 +548,9 @@ local function RefreshScene()
         achievementCard:Hide()
     end
     companionInfo:SetShown(settings.showCompanionInfo and settings.companionType ~= "none")
+    local hasCompanion = (settings.companionType == "mount" and mount ~= nil)
+        or (settings.companionType == "pet" and pet ~= nil)
+    companionCard:SetShown(not not hasCompanion)
     ApplyFreezeState()
     UpdateFreezeButton()
 end
@@ -673,6 +704,79 @@ local function ApplyPlayerModelInput(model)
     end)
 end
 
+local function GetModelAtCursor(cursorX)
+    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    if settings.companionType == "mount" and mountScene and mountScene:IsShown() then
+        return mountScene:GetActorByTag("unwrapped"), "mount"
+    end
+
+    local hasSeparateCompanion = (settings.companionType == "pet")
+        or (settings.companionType == "mount" and companionModel and companionModel:IsShown())
+    if hasSeparateCompanion and playerModel and companionModel then
+        local scale = UIParent:GetEffectiveScale()
+        local midpoint = stage:GetLeft() + stage:GetWidth() / 2
+        if cursorX / scale >= midpoint then
+            return companionModel, GetTransformKeyForModel(companionModel)
+        end
+    end
+    return playerModel, "player"
+end
+
+local function ApplySceneDragInput()
+    dragOverlay = CreateFrame("Frame", nil, stage)
+    dragOverlay:SetAllPoints(stage)
+    dragOverlay:SetFrameLevel(stage:GetFrameLevel() + 5)
+    dragOverlay:EnableMouse(true)
+    dragOverlay:EnableMouseWheel(true)
+    dragOverlay:SetScript("OnMouseDown", function(self, button)
+        if button ~= "LeftButton" then return end
+        local cursorX, cursorY = GetCursorPosition()
+        local model, key = GetModelAtCursor(cursorX)
+        if not model then return end
+        local transform = GetModelTransform(key)
+        self.dragModel = model
+        self.dragKey = key
+        self.dragStartX, self.dragStartY = cursorX, cursorY
+        self.dragStartPosition = { transform.x, transform.y, transform.z }
+    end)
+    dragOverlay:SetScript("OnMouseUp", function(self, button)
+        if button == "LeftButton" then self.dragModel = nil end
+    end)
+    dragOverlay:SetScript("OnUpdate", function(self)
+        if not self.dragModel or not IsMouseButtonDown("LeftButton") then
+            self.dragModel = nil
+            return
+        end
+        local x, y = GetCursorPosition()
+        local divisor = GetPositionDragScale()
+        if divisor <= 0 then return end
+        local transform = GetModelTransform(self.dragKey)
+        transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
+        transform.y = self.dragStartPosition[2] + (y - self.dragStartY) / divisor
+        transform.z = self.dragStartPosition[3]
+        ApplyModelTransform(self.dragModel, self.dragKey)
+    end)
+    dragOverlay:SetScript("OnMouseWheel", function(_, delta)
+        if mountScene and mountScene:IsShown() then
+            local home = mountScene.cameraHome
+            if not home then
+                InitializeMountSceneCamera()
+                home = mountScene.cameraHome
+            end
+            if not home then return end
+            mountScene.cameraZoom = math.max(0.55, math.min(1.8, (mountScene.cameraZoom or 1) - delta * 0.12))
+            local offset = (mountScene.cameraZoom - 1) * home.distance
+            mountScene:SetCameraPosition(home.x - home.fx * offset, home.y - home.fy * offset, home.z - home.fz * offset)
+            return
+        end
+        local cursorX = GetCursorPosition()
+        local model = GetModelAtCursor(cursorX)
+        if not model or not model.SetCamDistanceScale then return end
+        model.zoomScale = math.max(0.35, math.min(3, (model.zoomScale or 1) - delta * 0.1))
+        model:SetCamDistanceScale(model.zoomScale)
+    end)
+end
+
 local function MakeButton(parent, text, width, onClick)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     button:SetSize(width, 26)
@@ -819,7 +923,8 @@ local function CreateWindow()
     frame:SetFrameStrata("DIALOG")
     frame:SetFrameLevel(50)
     frame:SetResizable(true)
-    frame:SetResizeBounds(WINDOW_MIN_WIDTH, 540, WINDOW_MAX_WIDTH, 1080)
+    local maxWindowWidth = GetMaxWindowWidth()
+    frame:SetResizeBounds(WINDOW_MIN_WIDTH, 540, maxWindowWidth, maxWindowWidth / WINDOW_ASPECT_RATIO)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
@@ -887,15 +992,25 @@ local function CreateWindow()
     companionModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
     companionModel:SetKeepModelOnHide(true)
     ApplyPlayerModelInput(companionModel)
+    ApplySceneDragInput()
 
-    companionIcon = frame:CreateTexture(nil, "OVERLAY")
-    companionIcon:SetSize(37.4, 37.4)
-    companionTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    companionCard = CreateFrame("Frame", nil, stage, "BackdropTemplate")
+    companionCard:SetSize(620, 54)
+    companionCard:SetPoint("TOP", stage, "TOP", 0, -8)
+    companionCard:SetFrameLevel(stage:GetFrameLevel() + 10)
+    companionCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+    companionCard:SetBackdropColor(0.015, 0.015, 0.02, 0.88)
+    companionCard:SetBackdropBorderColor(0.68, 0.47, 0.16, 1)
+    companionIcon = companionCard:CreateTexture(nil, "OVERLAY")
+    companionIcon:SetSize(38, 38)
+    companionIcon:SetPoint("LEFT", companionCard, "LEFT", 14, 0)
+    companionTitle = companionCard:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
     local titleFont, titleSize, titleFlags = companionTitle:GetFont()
     if titleFont and titleSize then companionTitle:SetFont(titleFont, titleSize * 1.1, titleFlags) end
-    companionTitle:SetPoint("TOP", frame, "TOP", 14, -38)
-    companionIcon:SetPoint("RIGHT", companionTitle, "LEFT", -7, 0)
+    companionTitle:SetPoint("CENTER", companionCard, "CENTER", 18, 0)
+    companionTitle:SetWidth(540)
     companionTitle:SetJustifyH("CENTER")
+    companionCard:Hide()
 
     companionInfo = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     companionInfo:SetPoint("BOTTOM", frame, "BOTTOM", 0, 205)
@@ -905,7 +1020,7 @@ local function CreateWindow()
 
     achievementCard = CreateFrame("Frame", nil, frame, "BackdropTemplate")
     achievementCard:SetSize(570, 108)
-    achievementCard:SetPoint("BOTTOM", frame, "BOTTOM", 0, 82)
+    achievementCard:SetPoint("BOTTOM", frame, "BOTTOM", 0, 50)
     achievementCard:SetFrameLevel(frame:GetFrameLevel() + 5)
     achievementCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
     achievementCard:SetBackdropColor(0.015, 0.015, 0.02, 0.94)
@@ -936,9 +1051,12 @@ local function CreateWindow()
     achievementDate:SetTextColor(0.92, 0.78, 0.36)
     achievementCard:Hide()
 
-    controls = CreateFrame("Frame", nil, frame)
-    controls:SetSize(820, 66)
-    controls:SetPoint("BOTTOM", frame, "BOTTOM", 0, 5)
+    controls = CreateFrame("Frame", nil, UIParent)
+    controls:SetFrameStrata("DIALOG")
+    controls:SetFrameLevel(frame:GetFrameLevel() + 20)
+    controls:SetClampedToScreen(true)
+    controls:SetSize(820, CONTROL_BAR_HEIGHT)
+    controls:SetPoint("TOP", frame, "BOTTOM", 0, -8)
     local characterOnly = MakeButton(controls, ns.locale.PHOTO_STUDIO_MODE_NONE, 94, function()
         ns:GetModuleSettings("MountPetPhotoStudio").companionType = "none"
         RefreshScene()
@@ -978,17 +1096,25 @@ local function CreateWindow()
     screenshot:SetPoint("LEFT", backgroundButton, "RIGHT", 5, 16)
     local close = MakeButton(controls, CLOSE, 60, function() frame:Hide() end)
     close:SetPoint("LEFT", screenshot, "RIGHT", 5, 16)
-    local turnLeft = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_LEFT, 140, function() RotatePhotoSubject(-1) end)
-    turnLeft:SetPoint("RIGHT", controls, "CENTER", -80, -16)
+    local moveLeft = MakeButton(controls, "←", 38, function() MovePhotoSubject(-1, 0) end)
+    moveLeft:SetPoint("LEFT", controls, "CENTER", -296, -16)
+    local moveUp = MakeButton(controls, "↑", 38, function() MovePhotoSubject(0, 1) end)
+    moveUp:SetPoint("LEFT", moveLeft, "RIGHT", 3, 0)
+    local moveDown = MakeButton(controls, "↓", 38, function() MovePhotoSubject(0, -1) end)
+    moveDown:SetPoint("LEFT", moveUp, "RIGHT", 3, 0)
+    local moveRight = MakeButton(controls, "→", 38, function() MovePhotoSubject(1, 0) end)
+    moveRight:SetPoint("LEFT", moveDown, "RIGHT", 3, 0)
+    local turnLeft = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_LEFT, 130, function() RotatePhotoSubject(-1) end)
+    turnLeft:SetPoint("LEFT", moveRight, "RIGHT", 8, 0)
     freezeButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_FREEZE, 150, function()
         local settings = ns:GetModuleSettings("MountPetPhotoStudio")
         settings.frozen = not settings.frozen
         ApplyFreezeState()
         UpdateFreezeButton()
     end)
-    freezeButton:SetPoint("CENTER", controls, "CENTER", 0, -16)
-    local turnRight = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_RIGHT, 140, function() RotatePhotoSubject(1) end)
-    turnRight:SetPoint("LEFT", controls, "CENTER", 80, -16)
+    freezeButton:SetPoint("LEFT", turnLeft, "RIGHT", 5, 0)
+    local turnRight = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_RIGHT, 130, function() RotatePhotoSubject(1) end)
+    turnRight:SetPoint("LEFT", freezeButton, "RIGHT", 5, 0)
 
     local resize = CreateFrame("Button", nil, frame)
     resize:SetSize(18, 18)
@@ -1020,6 +1146,25 @@ local function CreateWindow()
     CreateBackgroundPicker()
     CreatePicker()
     UpdateBackgroundButton()
+    controls:Hide()
+    frame:SetScript("OnHide", function()
+        controls:Hide()
+        picker:Hide()
+        backgroundPicker:Hide()
+    end)
+end
+
+local function KeepControlsOnScreen()
+    if not frame or not controls or not frame:IsShown() then return end
+    local requiredBottom = (UIParent:GetBottom() or 0) + controls:GetHeight() + CONTROL_BAR_GAP
+    local currentBottom = frame:GetBottom()
+    if currentBottom and currentBottom < requiredBottom then
+        local point, relativeTo, relativePoint, x, y = frame:GetPoint(1)
+        frame:ClearAllPoints()
+        frame:SetPoint(point or "CENTER", UIParent, relativePoint or point or "CENTER",
+            x or 0, (y or 0) + requiredBottom - currentBottom)
+        SaveWindowState()
+    end
 end
 
 function module:GetFrame()
@@ -1040,9 +1185,13 @@ function module:Open()
         ns:SetModuleEnabled("MountPetPhotoStudio", true)
     end
     if not frame then return end
+    settings.companionType = "none"
+    settings.showAchievement = false
     RefreshScene()
     frame:SetPropagateKeyboardInput(true)
     frame:Show()
+    controls:Show()
+    KeepControlsOnScreen()
 end
 
 function module:SetShowCompanionInfo(enabled)
@@ -1091,7 +1240,7 @@ function module:Enable()
     for key, value in pairs(module.defaults.window) do
         if settings.window[key] == nil then settings.window[key] = value end
     end
-    settings.window.width = math.max(WINDOW_MIN_WIDTH, math.min(WINDOW_MAX_WIDTH,
+    settings.window.width = math.max(WINDOW_MIN_WIDTH, math.min(GetMaxWindowWidth(),
         tonumber(settings.window.width) or module.defaults.window.width))
     settings.window.height = math.floor(settings.window.width / WINDOW_ASPECT_RATIO + 0.5)
     if not frame then CreateWindow() end
