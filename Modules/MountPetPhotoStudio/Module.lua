@@ -11,6 +11,7 @@ local module = {
         showCompanionInfo = true,
         showAchievement = true,
         backgroundPath = "",
+        window = { width = 1050, height = 720, point = "CENTER", x = 0, y = 0 },
     },
 }
 
@@ -21,14 +22,21 @@ local mountScene
 local playerModel
 local companionModel
 local controls
+local backgroundButton
+local backgroundPicker
 local picker
 local pickerSearch
 local pickerRows = {}
 local companionIcon
 local companionTitle
 local companionInfo
+local achievementCard
 local achievementIcon
 local achievementTitle
+local achievementDescription
+local achievementReward
+local achievementPoints
+local achievementDate
 local mountEntries = {}
 local petEntries = {}
 local achievementEntries = {}
@@ -133,7 +141,7 @@ local function BuildAchievementEntries()
     for _, categoryID in ipairs(categories) do
         local total = SafeCall(GetCategoryNumAchievements, categoryID, true) or 0
         for index = 1, total do
-            local id, name, points, completed, _, _, _, description, _, icon, _, isGuild, _, _, isStatistic =
+            local id, name, points, completed, month, day, year, description, _, icon, rewardText, isGuild, _, _, isStatistic =
                 SafeCall(GetAchievementInfo, categoryID, index)
             if type(id) == "number" and completed and not isGuild and not isStatistic and not seen[id] then
                 seen[id] = true
@@ -142,6 +150,10 @@ local function BuildAchievementEntries()
                     name = name,
                     points = points,
                     description = description,
+                    rewardText = rewardText,
+                    month = month,
+                    day = day,
+                    year = year,
                     icon = icon,
                 }
             end
@@ -164,6 +176,21 @@ local function FindByID(entries, id)
     end
 end
 
+local function InitializeMountSceneCamera()
+    if not mountScene or not mountScene:IsShown() then return end
+    local x, y, z = mountScene:GetCameraPosition()
+    local forwardX, forwardY, forwardZ = mountScene:GetCameraForward()
+    if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number"
+        or type(forwardX) ~= "number" or type(forwardY) ~= "number" or type(forwardZ) ~= "number" then
+        return
+    end
+
+    local distance = math.sqrt(x * x + y * y + z * z)
+    if distance <= 0 then return end
+    mountScene.cameraHome = { x = x, y = y, z = z, fx = forwardX, fy = forwardY, fz = forwardZ, distance = distance }
+    mountScene.cameraZoom = 1
+end
+
 local function ApplyBackground()
     if not backgroundTexture then return end
     local settings = ns:GetModuleSettings("MountPetPhotoStudio")
@@ -182,6 +209,11 @@ local function ApplyBackground()
     end
 end
 
+local function UpdateBackgroundButton()
+    if not backgroundButton then return end
+    backgroundButton:SetText(ns.locale.PHOTO_STUDIO_BACKGROUND_BUTTON)
+end
+
 local function RefreshScene()
     if not frame then return end
     local settings = ns:GetModuleSettings("MountPetPhotoStudio")
@@ -193,6 +225,10 @@ local function RefreshScene()
     companionInfo:SetText("")
     achievementIcon:SetTexture(nil)
     achievementTitle:SetText("")
+    achievementDescription:SetText("")
+    achievementReward:SetText("")
+    achievementPoints:SetText("")
+    achievementDate:SetText("")
 
     local mount = FindByID(mountEntries, settings.selectedMountID)
     local pet = FindByID(petEntries, settings.selectedPetID)
@@ -234,6 +270,8 @@ local function RefreshScene()
                 end)
                 mountScene:AttachPlayerToMount(mountActor, mount.animID, mount.isSelfMount,
                     mount.disablePlayerMountPreview, mount.spellVisualKitID, useNativeForm)
+                InitializeMountSceneCamera()
+                C_Timer.After(0.15, InitializeMountSceneCamera)
             else
                 mountScene:Hide()
                 PositionStandaloneModels()
@@ -291,11 +329,17 @@ local function RefreshScene()
     if settings.showAchievement and achievement then
         achievementIcon:SetTexture(achievement.icon)
         achievementTitle:SetText(achievement.name or "")
-        achievementIcon:Show()
-        achievementTitle:Show()
+        achievementDescription:SetText(achievement.description or "")
+        achievementReward:SetText(achievement.rewardText or "")
+        achievementPoints:SetText(achievement.points and string.format(ns.locale.PHOTO_STUDIO_ACHIEVEMENT_POINTS, achievement.points) or "")
+        if achievement.month and achievement.day and achievement.year then
+            local first, second = achievement.month, achievement.day
+            if ns.locale.PHOTO_STUDIO_DATE_ORDER ~= "MDY" then first, second = second, first end
+            achievementDate:SetText(string.format("%02d/%02d/%02d", first, second, achievement.year % 100))
+        end
+        achievementCard:Show()
     else
-        achievementIcon:Hide()
-        achievementTitle:Hide()
+        achievementCard:Hide()
     end
     companionInfo:SetShown(settings.showCompanionInfo and settings.companionType ~= "none")
 end
@@ -376,27 +420,34 @@ local function ApplyCameraInput(modelScene)
     modelScene:EnableMouseWheel(true)
     modelScene:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" then return end
-        self.dragCamera = self:GetActiveCamera()
+        self.dragActor = self:GetActorByTag("unwrapped")
+        self.dragFacing = self.dragActor and self.dragActor:GetFacing() or nil
         self.dragLastX = select(1, GetCursorPosition())
     end)
-    modelScene:SetScript("OnMouseUp", function(self)
-        self.dragCamera = nil
+    modelScene:SetScript("OnMouseUp", function(self, button)
+        if button == "LeftButton" then self.dragActor = nil end
     end)
     modelScene:SetScript("OnUpdate", function(self)
-        if not self.dragCamera or not IsMouseButtonDown("LeftButton") then
-            self.dragCamera = nil
+        if not self.dragActor or not self.dragFacing or not IsMouseButtonDown("LeftButton") then
+            self.dragActor = nil
             return
         end
         local x = select(1, GetCursorPosition())
         local scale = UIParent:GetEffectiveScale()
-        if self.dragCamera.GetYaw and self.dragCamera.SetYaw then
-            self.dragCamera:SetYaw(self.dragCamera:GetYaw() + ((x - (self.dragLastX or x)) / scale) * 0.01)
-        end
+        self.dragActor:SetFacing(self.dragFacing + ((x - (self.dragLastX or x)) / scale) * 0.01)
         self.dragLastX = x
     end)
     modelScene:SetScript("OnMouseWheel", function(self, delta)
-        local camera = self:GetActiveCamera()
-        if camera and camera.ZoomByPercent then camera:ZoomByPercent(-delta * 0.04) end
+        local home = self.cameraHome
+        if not home then
+            InitializeMountSceneCamera()
+            home = self.cameraHome
+        end
+        if not home then return end
+
+        self.cameraZoom = math.max(0.55, math.min(1.8, (self.cameraZoom or 1) - delta * 0.12))
+        local offset = (self.cameraZoom - 1) * home.distance
+        self:SetCameraPosition(home.x - home.fx * offset, home.y - home.fy * offset, home.z - home.fz * offset)
     end)
 end
 
@@ -433,6 +484,62 @@ local function MakeButton(parent, text, width, onClick)
     button:SetText(text)
     button:SetScript("OnClick", onClick)
     return button
+end
+
+local function SaveWindowState()
+    if not frame then return end
+    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    local window = settings.window
+    if type(window) ~= "table" then
+        window = {}
+        settings.window = window
+    end
+    window.width, window.height = frame:GetSize()
+    local point, relativeTo, relativePoint, x, y = frame:GetPoint(1)
+    if point and (not relativeTo or relativeTo == UIParent) then
+        window.point = point
+        window.relativePoint = relativePoint or point
+        window.x, window.y = x or 0, y or 0
+    end
+end
+
+local function CreateBackgroundPicker()
+    backgroundPicker = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    backgroundPicker:SetSize(168, 66)
+    backgroundPicker:SetFrameStrata("FULLSCREEN_DIALOG")
+    backgroundPicker:SetFrameLevel(frame:GetFrameLevel() + 80)
+    backgroundPicker:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    backgroundPicker:SetBackdropColor(0.025, 0.025, 0.035, 0.98)
+    backgroundPicker:SetBackdropBorderColor(0.8, 0.65, 0.3, 1)
+
+    local default = MakeButton(backgroundPicker, ns.locale.PHOTO_STUDIO_BACKGROUND_DEFAULT, 148, function()
+        module:SetBackgroundChoice("default")
+        backgroundPicker:Hide()
+    end)
+    default:SetPoint("TOP", backgroundPicker, "TOP", 0, -4)
+
+    local silvermoon = MakeButton(backgroundPicker, ns.locale.PHOTO_STUDIO_BACKGROUND_SILVERMOON, 148, function()
+        module:SetBackgroundChoice("silvermoon")
+        backgroundPicker:Hide()
+    end)
+    silvermoon:SetPoint("TOP", default, "BOTTOM", 0, 0)
+    backgroundPicker.defaultButton = default
+    backgroundPicker.silvermoonButton = silvermoon
+    backgroundPicker:Hide()
+end
+
+local function ToggleBackgroundPicker()
+    if not backgroundPicker then return end
+    if backgroundPicker:IsShown() then
+        backgroundPicker:Hide()
+        return
+    end
+    local selected = ns:GetModuleSettings("MountPetPhotoStudio").backgroundChoice
+    backgroundPicker.defaultButton:SetText((selected == "default" and "[x] " or "") .. ns.locale.PHOTO_STUDIO_BACKGROUND_DEFAULT)
+    backgroundPicker.silvermoonButton:SetText((selected == "silvermoon" and "[x] " or "") .. ns.locale.PHOTO_STUDIO_BACKGROUND_SILVERMOON)
+    backgroundPicker:ClearAllPoints()
+    backgroundPicker:SetPoint("BOTTOM", backgroundButton, "TOP", 0, 4)
+    backgroundPicker:Show()
 end
 
 local function CreatePicker()
@@ -512,15 +619,23 @@ local function CreatePicker()
 end
 
 local function CreateWindow()
-    frame = CreateFrame("Frame", "EUTGTMountPetPhotoStudioFrame", UIParent)
-    frame:SetAllPoints(UIParent)
-    frame:SetFrameStrata("FULLSCREEN_DIALOG")
+    frame = CreateFrame("Frame", "EUTGTMountPetPhotoStudioFrame", UIParent, "BackdropTemplate")
+    frame:SetFrameStrata("DIALOG")
     frame:SetFrameLevel(50)
+    frame:SetResizable(true)
+    frame:SetResizeBounds(850, 560, 2560, 1440)
+    frame:SetClampedToScreen(true)
+    frame:SetMovable(true)
     frame:EnableMouse(true)
+    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+    frame:SetBackdropColor(0.025, 0.02, 0.035, 1)
+    frame:SetBackdropBorderColor(0.76, 0.58, 0.28, 1)
     frame:Hide()
     frame:SetScript("OnKeyDown", function(self, key)
         if key == "ESCAPE" then
-            if picker:IsShown() then picker:Hide() else self:Hide() end
+            if picker:IsShown() then picker:Hide()
+            elseif backgroundPicker:IsShown() then backgroundPicker:Hide()
+            else self:Hide() end
             self:SetPropagateKeyboardInput(false)
         else
             self:SetPropagateKeyboardInput(true)
@@ -529,12 +644,38 @@ local function CreateWindow()
     frame:EnableKeyboard(true)
     frame:SetPropagateKeyboardInput(true)
 
+    local window = ns:GetModuleSettings("MountPetPhotoStudio").window
+    frame:SetSize(window.width, window.height)
+    frame:SetPoint(window.point or "CENTER", UIParent, window.relativePoint or window.point or "CENTER", window.x or 0, window.y or 0)
+
     backgroundTexture = frame:CreateTexture(nil, "BACKGROUND")
-    backgroundTexture:SetAllPoints(frame)
+    backgroundTexture:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
+    backgroundTexture:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+
+    local header = CreateFrame("Frame", nil, frame)
+    header:SetHeight(28)
+    header:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
+    header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -2)
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnDragStart", function() frame:StartMoving() end)
+    header:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        SaveWindowState()
+    end)
+    header.texture = header:CreateTexture(nil, "BACKGROUND")
+    header.texture:SetAllPoints(header)
+    header.texture:SetColorTexture(0.015, 0.015, 0.025, 0.94)
+    local windowTitle = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    windowTitle:SetPoint("LEFT", header, "LEFT", 12, 0)
+    windowTitle:SetText(module.title)
+    local closeHeader = CreateFrame("Button", nil, header, "UIPanelCloseButton")
+    closeHeader:SetPoint("RIGHT", header, "RIGHT", 2, 0)
+    closeHeader:SetScript("OnClick", function() frame:Hide() end)
 
     stage = CreateFrame("Frame", nil, frame)
-    stage:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -55)
-    stage:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 40)
+    stage:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -82)
+    stage:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 112)
 
     mountScene = CreateFrame("ModelScene", nil, stage, "NoCameraControlModelSceneMixinTemplate")
     mountScene:SetAllPoints(stage)
@@ -553,51 +694,115 @@ local function CreateWindow()
     ApplyPlayerModelInput(companionModel)
 
     companionIcon = frame:CreateTexture(nil, "OVERLAY")
-    companionIcon:SetSize(34, 34)
+    companionIcon:SetSize(37.4, 37.4)
     companionTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-    companionTitle:SetPoint("TOP", frame, "TOP", 14, -17)
+    local titleFont, titleSize, titleFlags = companionTitle:GetFont()
+    if titleFont and titleSize then companionTitle:SetFont(titleFont, titleSize * 1.1, titleFlags) end
+    companionTitle:SetPoint("TOP", frame, "TOP", 14, -38)
     companionIcon:SetPoint("RIGHT", companionTitle, "LEFT", -7, 0)
     companionTitle:SetJustifyH("CENTER")
 
     companionInfo = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    companionInfo:SetPoint("BOTTOM", frame, "BOTTOM", 0, 48)
-    companionInfo:SetWidth(900)
+    companionInfo:SetPoint("BOTTOM", frame, "BOTTOM", 0, 168)
+    companionInfo:SetWidth(800)
     companionInfo:SetJustifyH("CENTER")
     companionInfo:SetWordWrap(true)
 
-    achievementIcon = frame:CreateTexture(nil, "OVERLAY")
-    achievementIcon:SetSize(28, 28)
-    achievementIcon:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 24, 48)
-    achievementTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    achievementTitle:SetPoint("LEFT", achievementIcon, "RIGHT", 8, 0)
+    achievementCard = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    achievementCard:SetSize(570, 108)
+    achievementCard:SetPoint("BOTTOM", frame, "BOTTOM", 0, 50)
+    achievementCard:SetFrameLevel(frame:GetFrameLevel() + 5)
+    achievementCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+    achievementCard:SetBackdropColor(0.015, 0.015, 0.02, 0.94)
+    achievementCard:SetBackdropBorderColor(0.68, 0.47, 0.16, 1)
+    achievementIcon = achievementCard:CreateTexture(nil, "ARTWORK")
+    achievementIcon:SetSize(54, 54)
+    achievementIcon:SetPoint("LEFT", achievementCard, "LEFT", 12, 0)
+    achievementTitle = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    achievementTitle:SetPoint("TOPLEFT", achievementCard, "TOPLEFT", 78, -12)
+    achievementTitle:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -92, -12)
+    achievementTitle:SetJustifyH("CENTER")
+    achievementTitle:SetTextColor(0.45, 0.84, 1)
+    achievementDescription = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    achievementDescription:SetPoint("TOPLEFT", achievementTitle, "BOTTOMLEFT", 0, -4)
+    achievementDescription:SetPoint("TOPRIGHT", achievementTitle, "BOTTOMRIGHT", 0, -4)
+    achievementDescription:SetJustifyH("CENTER")
+    achievementDescription:SetWordWrap(true)
+    achievementReward = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    achievementReward:SetPoint("BOTTOM", achievementCard, "BOTTOM", 0, 8)
+    achievementReward:SetTextColor(1, 0.82, 0.12)
+    achievementPoints = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    achievementPoints:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -12, -15)
+    achievementPoints:SetJustifyH("RIGHT")
+    achievementPoints:SetTextColor(1, 0.82, 0.12)
+    achievementDate = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    achievementDate:SetPoint("BOTTOMRIGHT", achievementCard, "BOTTOMRIGHT", -12, 9)
+    achievementDate:SetJustifyH("RIGHT")
+    achievementDate:SetTextColor(0.92, 0.78, 0.36)
+    achievementCard:Hide()
 
     controls = CreateFrame("Frame", nil, frame)
-    controls:SetSize(790, 42)
-    controls:SetPoint("BOTTOM", frame, "BOTTOM", 0, 6)
-    local characterOnly = MakeButton(controls, ns.locale.PHOTO_STUDIO_MODE_NONE, 120, function()
+    controls:SetSize(820, 34)
+    controls:SetPoint("BOTTOM", frame, "BOTTOM", 0, 5)
+    local characterOnly = MakeButton(controls, ns.locale.PHOTO_STUDIO_MODE_NONE, 94, function()
         ns:GetModuleSettings("MountPetPhotoStudio").companionType = "none"
         RefreshScene()
     end)
     characterOnly:SetPoint("LEFT", controls, "LEFT", 0, 0)
-    local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 142, function() OpenPicker("mount") end)
+    local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 118, function() OpenPicker("mount") end)
     mounts:SetPoint("LEFT", characterOnly, "RIGHT", 5, 0)
-    local pets = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_PET, 142, function() OpenPicker("pet") end)
+    local pets = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_PET, 112, function() OpenPicker("pet") end)
     pets:SetPoint("LEFT", mounts, "RIGHT", 5, 0)
-    local achievements = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_ACHIEVEMENT, 150, function() OpenPicker("achievement") end)
+    local achievements = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_ACHIEVEMENT, 128, function() OpenPicker("achievement") end)
     achievements:SetPoint("LEFT", pets, "RIGHT", 5, 0)
-    local screenshot = MakeButton(controls, ns.locale.PHOTO_STUDIO_SCREENSHOT, 115, function()
+    backgroundButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_BACKGROUND_BUTTON, 142, ToggleBackgroundPicker)
+    backgroundButton:SetPoint("LEFT", achievements, "RIGHT", 5, 0)
+    local screenshot = MakeButton(controls, ns.locale.PHOTO_STUDIO_SCREENSHOT, 100, function()
         controls:Hide()
         picker:Hide()
+        backgroundPicker:Hide()
+        header:Hide()
+        frame.screenshotMode = true
+        frame:ClearAllPoints()
+        frame:SetAllPoints(UIParent)
         C_Timer.After(0.15, function()
             if Screenshot then Screenshot() end
-            C_Timer.After(0.7, function() if frame and frame:IsShown() then controls:Show() end end)
+            C_Timer.After(0.15, function()
+                if not frame then return end
+                frame:ClearAllPoints()
+                frame:SetSize(window.width, window.height)
+                frame:SetPoint(window.point or "CENTER", UIParent, window.relativePoint or window.point or "CENTER", window.x or 0, window.y or 0)
+                frame.screenshotMode = false
+                header:Show()
+                controls:Show()
+            end)
         end)
     end)
-    screenshot:SetPoint("LEFT", achievements, "RIGHT", 5, 0)
-    local close = MakeButton(controls, CLOSE, 90, function() frame:Hide() end)
+    screenshot:SetPoint("LEFT", backgroundButton, "RIGHT", 5, 0)
+    local close = MakeButton(controls, CLOSE, 60, function() frame:Hide() end)
     close:SetPoint("LEFT", screenshot, "RIGHT", 5, 0)
 
+    local resize = CreateFrame("Button", nil, frame)
+    resize:SetSize(18, 18)
+    resize:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -3, 3)
+    resize:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    resize:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    resize:RegisterForDrag("LeftButton")
+    resize:SetScript("OnDragStart", function() frame:StartSizing("BOTTOMRIGHT") end)
+    resize:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        SaveWindowState()
+    end)
+    frame:SetScript("OnSizeChanged", function(self, width, height)
+        if not self.screenshotMode then
+            window.width, window.height = width, height
+        end
+    end)
+
+    CreateBackgroundPicker()
     CreatePicker()
+    UpdateBackgroundButton()
 end
 
 function module:GetFrame()
@@ -645,12 +850,14 @@ function module:SetBackgroundPath(path)
     settings.backgroundPath = path or ""
     settings.backgroundChoice = settings.backgroundPath:match("%S") and "custom" or "default"
     ApplyBackground()
+    UpdateBackgroundButton()
 end
 
 function module:SetBackgroundChoice(choice)
     if choice ~= "default" and choice ~= "silvermoon" and choice ~= "custom" then return end
     ns:GetModuleSettings("MountPetPhotoStudio").backgroundChoice = choice
     ApplyBackground()
+    UpdateBackgroundButton()
 end
 
 function module:Enable()
@@ -660,6 +867,10 @@ function module:Enable()
     end
     for key, value in pairs(module.defaults) do
         if settings[key] == nil then settings[key] = value end
+    end
+    if type(settings.window) ~= "table" then settings.window = {} end
+    for key, value in pairs(module.defaults.window) do
+        if settings.window[key] == nil then settings.window[key] = value end
     end
     RefreshCollections()
     if not frame then CreateWindow() end
