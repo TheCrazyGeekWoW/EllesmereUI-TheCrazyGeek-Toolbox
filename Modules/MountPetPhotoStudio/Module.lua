@@ -323,24 +323,6 @@ local function RotatePhotoSubject(direction)
     ApplyModelTransform(model, key)
 end
 
-local function MovePhotoSubject(horizontal, vertical)
-    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
-    local model, key
-    if settings.companionType == "mount" and mountScene and mountScene:IsShown() then
-        model = mountScene:GetActorByTag("unwrapped")
-        key = "mount"
-    else
-        model = playerModel
-        key = "player"
-    end
-    if not model then return end
-
-    local transform = GetModelTransform(key)
-    transform.x = transform.x + horizontal * 0.5
-    transform.y = transform.y + vertical * 0.5
-    ApplyModelTransform(model, key)
-end
-
 local function GetPositionDragScale()
     local canvasScale = canvas and canvas:GetScale() or 1
     return 64 * math.max(0.25, canvasScale)
@@ -1098,17 +1080,17 @@ local function CreateWindow()
     controls:SetFrameStrata("DIALOG")
     controls:SetFrameLevel(frame:GetFrameLevel() + 20)
     controls:SetClampedToScreen(true)
-    controls:SetSize(860, CONTROL_BAR_HEIGHT)
+    controls:SetSize(1090, CONTROL_BAR_HEIGHT)
     controls:SetPoint("TOP", frame, "BOTTOM", 0, -CONTROL_BAR_GAP)
-    local characterOnly = MakeButton(controls, ns.locale.PHOTO_STUDIO_MODE_NONE, 94, function()
+    local characterOnly = MakeButton(controls, ns.locale.PHOTO_STUDIO_MODE_NONE, 145, function()
         ns:GetModuleSettings("MountPetPhotoStudio").companionType = "none"
         RefreshScene()
     end)
-    local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 118, function() OpenPicker("mount") end)
-    local pets = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_PET, 112, function() OpenPicker("pet") end)
-    local achievements = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_ACHIEVEMENT, 128, function() OpenPicker("achievement") end)
-    backgroundButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_BACKGROUND_BUTTON, 142, ToggleBackgroundPicker)
-    local screenshot = MakeButton(controls, ns.locale.PHOTO_STUDIO_SCREENSHOT, 100, function()
+    local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 165, function() OpenPicker("mount") end)
+    local pets = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_PET, 160, function() OpenPicker("pet") end)
+    local achievements = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_ACHIEVEMENT, 175, function() OpenPicker("achievement") end)
+    backgroundButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_BACKGROUND_BUTTON, 140, ToggleBackgroundPicker)
+    local screenshot = MakeButton(controls, ns.locale.PHOTO_STUDIO_SCREENSHOT, 155, function()
         controls:Hide()
         picker:Hide()
         backgroundPicker:Hide()
@@ -1131,19 +1113,15 @@ local function CreateWindow()
             end)
         end)
     end)
-    local close = MakeButton(controls, CLOSE, 60, function() frame:Hide() end)
-    local moveLeft = MakeButton(controls, "←", 38, function() MovePhotoSubject(-1, 0) end)
-    local moveUp = MakeButton(controls, "↑", 38, function() MovePhotoSubject(0, 1) end)
-    local moveDown = MakeButton(controls, "↓", 38, function() MovePhotoSubject(0, -1) end)
-    local moveRight = MakeButton(controls, "→", 38, function() MovePhotoSubject(1, 0) end)
-    local turnLeft = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_LEFT, 130, function() RotatePhotoSubject(-1) end)
+    local close = MakeButton(controls, CLOSE, 70, function() frame:Hide() end)
+    local turnLeft = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_LEFT, 155, function() RotatePhotoSubject(-1) end)
     freezeButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_FREEZE, 150, function()
         local settings = ns:GetModuleSettings("MountPetPhotoStudio")
         settings.frozen = not settings.frozen
         ApplyFreezeState()
         UpdateFreezeButton()
     end)
-    local turnRight = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_RIGHT, 130, function() RotatePhotoSubject(1) end)
+    local turnRight = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_RIGHT, 155, function() RotatePhotoSubject(1) end)
     local function PositionButtonRow(buttons, y, gap)
         local totalWidth = 0
         for index, button in ipairs(buttons) do
@@ -1158,7 +1136,7 @@ local function CreateWindow()
         end
     end
     PositionButtonRow({ characterOnly, mounts, pets, achievements, backgroundButton, screenshot, close }, 20, 6)
-    PositionButtonRow({ moveLeft, moveUp, moveDown, moveRight, turnLeft, freezeButton, turnRight }, -20, 6)
+    PositionButtonRow({ turnLeft, freezeButton, turnRight }, -20, 6)
 
     local resize = CreateFrame("Button", nil, frame)
     resize:SetSize(18, 18)
