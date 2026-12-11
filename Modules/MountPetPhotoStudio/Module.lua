@@ -747,22 +747,27 @@ local function ApplySceneDragInput()
     dragOverlay:EnableMouse(true)
     dragOverlay:EnableMouseWheel(true)
     dragOverlay:SetScript("OnMouseDown", function(self, button)
-        if button ~= "LeftButton" then return end
+        if button ~= "RightButton" then return end
         local cursorX, cursorY = GetCursorPosition()
         local model, key = GetModelAtCursor(cursorX)
         if not model then return end
         local transform = GetModelTransform(key)
+        self.dragButton = button
         self.dragModel = model
         self.dragKey = key
         self.dragStartX, self.dragStartY = cursorX, cursorY
         self.dragStartPosition = { transform.x, transform.y, transform.z }
     end)
     dragOverlay:SetScript("OnMouseUp", function(self, button)
-        if button == "LeftButton" then self.dragModel = nil end
+        if button == self.dragButton then
+            self.dragModel = nil
+            self.dragButton = nil
+        end
     end)
     dragOverlay:SetScript("OnUpdate", function(self)
-        if not self.dragModel or not IsMouseButtonDown("LeftButton") then
+        if not self.dragModel or not IsMouseButtonDown(self.dragButton) then
             self.dragModel = nil
+            self.dragButton = nil
             return
         end
         local x, y = GetCursorPosition()
@@ -1048,39 +1053,39 @@ local function CreateWindow()
     companionInfo:SetWordWrap(true)
 
     achievementCard = CreateFrame("Frame", nil, canvas, "BackdropTemplate")
-    achievementCard:SetSize(855, 162)
+    achievementCard:SetSize(641.25, 121.5)
     achievementCard:SetPoint("BOTTOM", canvas, "BOTTOM", 0, 75)
     achievementCard:SetFrameLevel(canvas:GetFrameLevel() + 5)
-    achievementCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 3 })
+    achievementCard:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2.25 })
     achievementCard:SetBackdropColor(0.015, 0.015, 0.02, 0.94)
     achievementCard:SetBackdropBorderColor(0.68, 0.47, 0.16, 1)
     achievementIcon = achievementCard:CreateTexture(nil, "ARTWORK")
-    achievementIcon:SetSize(81, 81)
-    achievementIcon:SetPoint("LEFT", achievementCard, "LEFT", 18, 0)
+    achievementIcon:SetSize(60.75, 60.75)
+    achievementIcon:SetPoint("LEFT", achievementCard, "LEFT", 13.5, 0)
     achievementTitle = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    ScaleFontString(achievementTitle, 1.5)
-    achievementTitle:SetPoint("TOPLEFT", achievementCard, "TOPLEFT", 117, -18)
-    achievementTitle:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -138, -18)
+    ScaleFontString(achievementTitle, 1.125)
+    achievementTitle:SetPoint("TOPLEFT", achievementCard, "TOPLEFT", 87.75, -13.5)
+    achievementTitle:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -103.5, -13.5)
     achievementTitle:SetJustifyH("CENTER")
     achievementTitle:SetTextColor(0.45, 0.84, 1)
     achievementDescription = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    ScaleFontString(achievementDescription, 1.5)
-    achievementDescription:SetPoint("TOPLEFT", achievementTitle, "BOTTOMLEFT", 0, -6)
-    achievementDescription:SetPoint("TOPRIGHT", achievementTitle, "BOTTOMRIGHT", 0, -6)
+    ScaleFontString(achievementDescription, 1.125)
+    achievementDescription:SetPoint("TOPLEFT", achievementTitle, "BOTTOMLEFT", 0, -4.5)
+    achievementDescription:SetPoint("TOPRIGHT", achievementTitle, "BOTTOMRIGHT", 0, -4.5)
     achievementDescription:SetJustifyH("CENTER")
     achievementDescription:SetWordWrap(true)
     achievementReward = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    ScaleFontString(achievementReward, 1.5)
-    achievementReward:SetPoint("BOTTOM", achievementCard, "BOTTOM", 0, 12)
+    ScaleFontString(achievementReward, 1.125)
+    achievementReward:SetPoint("BOTTOM", achievementCard, "BOTTOM", 0, 9)
     achievementReward:SetTextColor(1, 0.82, 0.12)
     achievementPoints = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    ScaleFontString(achievementPoints, 1.5)
-    achievementPoints:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -18, -22.5)
+    ScaleFontString(achievementPoints, 1.125)
+    achievementPoints:SetPoint("TOPRIGHT", achievementCard, "TOPRIGHT", -13.5, -16.875)
     achievementPoints:SetJustifyH("RIGHT")
     achievementPoints:SetTextColor(1, 0.82, 0.12)
     achievementDate = achievementCard:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    ScaleFontString(achievementDate, 1.5)
-    achievementDate:SetPoint("BOTTOMRIGHT", achievementCard, "BOTTOMRIGHT", -18, 13.5)
+    ScaleFontString(achievementDate, 1.125)
+    achievementDate:SetPoint("BOTTOMRIGHT", achievementCard, "BOTTOMRIGHT", -13.5, 10.125)
     achievementDate:SetJustifyH("RIGHT")
     achievementDate:SetTextColor(0.92, 0.78, 0.36)
     achievementCard:Hide()
