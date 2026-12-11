@@ -24,7 +24,7 @@ No other modules are part of the roadmap.
 | Advanced World Map | Implemented and validated in game | No |
 | War Mode Status | Implemented, pending in-game validation | Yes |
 | Collection Tracker | Implemented, pending in-game validation | Yes |
-| Mount & Pet Photo Studio | Planned | — |
+| Mount & Pet Photo Studio | Implemented, pending in-game validation | No |
 
 ### Health Pourcent
 
@@ -70,6 +70,12 @@ The standalone Collection Tracker window has separate color settings for its tit
 
 Shows the collected and total counts for mounts, pets, and toys, plus the account achievement score, in a standalone window and an optional EllesmereUI DataBars Broker Plugin. The window title can be hidden independently. The **Show maximum collection counts** option controls whether collection counts show `collected / maximum` or only the collected count; it does not affect the achievement score. The options page can independently hide each category and display, lock the window position, choose a font and text size, and switch between normal and bold text. Hold **Shift and drag** to move the window, or move it through EllesmereUI Unlock Mode. The score uses Blizzard's `GetTotalAchievementPoints()` API and refreshes when an achievement is earned. Pet counts use Blizzard's pet journal totals. Toy counts use Blizzard's displayed toy totals and therefore follow the active Toy Box filters. Mount ownership is accumulated in account SavedVariables by merging the mount IDs reported for each character when it enters the world; log in to each character once to include its mounts. The maximum uses the full mount journal count. Collection data refreshes when the corresponding Blizzard journal reports an update. The module is enabled by default and awaits in-game validation.
 
+### Mount & Pet Photo Studio
+
+Open the studio with `/eutgt photo` or from its EllesmereUI settings page. It displays the current character model and can show a collected mount or battle pet beside the character, or leave the companion area empty. Use **Character only**, **Mount**, and **Pet** to choose a scene; search by name and browse matching collected companions with the arrow buttons. Drag a model to rotate it and use the mouse wheel over a model to zoom it. Resize from the lower-right corner and hold **Shift and drag** the window background to move it. Its size and position are saved.
+
+Companion information and the account achievement point score can each be shown or hidden. The score remains available in a character-only scene. The addon prepares the scene for screenshots; capture it using World of Warcraft's normal screenshot key. The module is disabled by default and needs in-game validation, especially for mount and pet model framing across different models.
+
 ## Architecture
 
 - `Core/`: initialization, saved settings, Retail compatibility, and the module manager.
@@ -81,7 +87,7 @@ Shows the collected and total counts for mounts, pets, and toys, plus the accoun
 
 Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox registers its settings section at login using the Plugin API; widget access is deferred until the options page is built. EllesmereUI's original files are never modified.
 
-In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, Warmode, and Collection Tracker settings. Use `/eutgt options` or the direct `/eutgtui` command to retry registration and open the Toolbox settings; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API. Health Pourcent, Warmode, and Collection Tracker also register as movable elements in EllesmereUI Unlock Mode when their windows are enabled and their position is unlocked; moving them there saves their positions in the Toolbox settings.
+In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, Warmode, Collection Tracker, and Mount & Pet Photo Studio settings. Use `/eutgt options` or the direct `/eutgtui` command to retry registration and open the Toolbox settings; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API. Health Pourcent, Warmode, and Collection Tracker also register as movable elements in EllesmereUI Unlock Mode when their windows are enabled and their position is unlocked; moving them there saves their positions in the Toolbox settings.
 
 ![The Toolbox settings section in EllesmereUI's options sidebar.](Docs/Screenshots/toolbox-options.png)
 
@@ -89,6 +95,7 @@ In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of
 
 - `/eutgt list` — lists module states.
 - `/eutgt options` — opens the Toolbox settings in EllesmereUI when its plugin API is available.
+- `/eutgt photo` — opens or hides the Mount & Pet Photo Studio.
 - `/eutgtui` — directly opens the Toolbox settings in EllesmereUI.
 - `/eutgt on <ModuleName>` — enables a module.
 - `/eutgt off <ModuleName>` — disables a module.

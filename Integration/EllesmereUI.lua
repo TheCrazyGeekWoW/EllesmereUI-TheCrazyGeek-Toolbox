@@ -182,7 +182,7 @@ local function BuildGeneral(_, parent, yOffset)
     local y = yOffset
     local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_MODULES, y)
     y = y - height
-    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker" }) do
+    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio" }) do
         y = AddModuleToggle(parent, moduleName, y)
     end
     return math.abs(y)
@@ -450,6 +450,105 @@ local function BuildCollectionTracker(_, parent, yOffset)
     return math.abs(y)
 end
 
+local toolboxLabel = "TheCrazyGeek Toolbox"
+local gameMenuButton
+
+local function InstallGameMenuButton()
+    if gameMenuButton then return true end
+
+    local menu = GameMenuFrame
+    if not (menu and menu.Layout and menu.buttonPool) then return false end
+
+    local button = CreateFrame("Button", "EllesmereUITheCrazyGeekToolbox_GameMenuButton",
+        menu, "MainMenuFrameButtonTemplate")
+    gameMenuButton = button
+    button:SetText(toolboxLabel)
+    button:Hide()
+    button:SetScript("OnClick", function()
+        if InCombatLockdown() then return end
+        HideUIPanel(menu)
+        ns:OpenToolboxOptions()
+    end)
+
+    hooksecurefunc(menu, "Layout", function()
+        button:Hide()
+        if InCombatLockdown() then return end
+
+        local anchor, options
+        for entry in menu.buttonPool:EnumerateActive() do
+            local label = entry:GetText()
+            if label == BLIZZARD_STORE then
+                anchor = entry
+                break
+            elseif label == GAMEMENU_OPTIONS then
+                options = entry
+            end
+        end
+        anchor = anchor or options
+        if not (anchor and anchor.layoutIndex) then return end
+
+        local nextEntry
+        local rowHeight = anchor:GetHeight() + 4
+        for entry in menu.buttonPool:EnumerateActive() do
+            local index = entry.layoutIndex
+            if index and index > anchor.layoutIndex then
+                local point, relativeTo, relativePoint, x, y = entry:GetPoint(1)
+                if point then
+                    entry:ClearAllPoints()
+                    entry:SetPoint(point, relativeTo, relativePoint, x, (y or 0) - rowHeight)
+                    if not nextEntry or index < nextEntry.layoutIndex then
+                        nextEntry = entry
+                    end
+                end
+            end
+        end
+        if not nextEntry then return end
+
+        -- Follow the next Blizzard row when another addon inserts a shortcut above it.
+        button:SetSize(anchor:GetWidth(), anchor:GetHeight())
+        button:ClearAllPoints()
+        button:SetPoint("BOTTOM", nextEntry, "TOP", 0, 4)
+        if EUI._StyleGameMenuButton then
+            EUI._StyleGameMenuButton(button)
+        end
+        button:Show()
+        menu:SetHeight(menu:GetHeight() + rowHeight)
+    end)
+    return true
+end
+
+local function BuildPhotoStudio(_, parent, yOffset)
+    local W = GetWidgets()
+    local y = yOffset
+    local studio = ns.modules.MountPetPhotoStudio
+    local settings = function() return ns:GetModuleSettings("MountPetPhotoStudio") end
+
+    local _, height = W:SectionHeader(parent, ns.locale.PHOTO_STUDIO_SETTINGS, y)
+    y = y - height
+
+    _, height = W:Toggle(parent, studio.title, y,
+        function() return settings().enabled end,
+        function(value) ns:SetModuleEnabled("MountPetPhotoStudio", value) end)
+    y = y - height
+
+    _, height = W:Toggle(parent, ns.locale.PHOTO_STUDIO_SHOW_INFO, y,
+        function() return settings().showCompanionInfo ~= false end,
+        function(value) studio:SetShowCompanionInfo(value) end)
+    y = y - height
+
+    _, height = W:Toggle(parent, ns.locale.PHOTO_STUDIO_SHOW_ACHIEVEMENTS, y,
+        function() return settings().showAchievementPoints ~= false end,
+        function(value) studio:SetShowAchievementPoints(value) end)
+    y = y - height
+
+    local openButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    openButton:SetSize(220, 26)
+    openButton:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
+    openButton:SetText(ns.locale.PHOTO_STUDIO_OPEN)
+    openButton:SetScript("OnClick", function() studio:Open() end)
+    return math.abs(y - 34)
+end
+
 local function RegisterToolboxPlugin()
     if type(EllesmereUI) ~= "table" or type(EllesmereUI.RegisterPlugin) ~= "function" then
         return false
@@ -461,40 +560,57 @@ local function RegisterToolboxPlugin()
         return true
     end
 
+    local headerDescription = table.concat({
+        ns.locale.TOOLBOX_HEADER_SUMMARY,
+        "|cff9e99ff" .. ns.locale.TOOLBOX_HEADER_INDEPENDENCE .. "|r",
+        "|cffff7777" .. ns.locale.TOOLBOX_HEADER_SUPPORT .. "|r",
+    }, "\n")
+
     local registered = EUI.RegisterPlugin("EllesmereUITheCrazyGeekToolbox", {
-    label = "TheCrazyGeek Toolbox",
+    label = toolboxLabel,
     position = "top",
     modules = {
         {
             key = "General",
             title = ns.locale.TOOLBOX_GENERAL,
+            description = headerDescription,
             pages = { ns.locale.TOOLBOX_GENERAL },
             buildPage = BuildGeneral,
         },
         {
             key = "HealthPourcent",
             title = ns.modules.HealthPourcent.title,
+            description = headerDescription,
             pages = { ns.modules.HealthPourcent.title },
             buildPage = BuildHealthPourcent,
         },
         {
             key = "AdvancedWorldMap",
             title = ns.modules.AdvancedWorldMap.title,
-            description = ns.locale.WORLD_MAP_SKIN_WARNING,
+            description = headerDescription,
             pages = { ns.modules.AdvancedWorldMap.title },
             buildPage = BuildAdvancedWorldMap,
         },
         {
             key = "WarModeStatus",
             title = ns.modules.WarModeStatus.title,
+            description = headerDescription,
             pages = { ns.modules.WarModeStatus.title },
             buildPage = BuildWarmode,
         },
         {
             key = "CollectionTracker",
             title = ns.modules.CollectionTracker.title,
+            description = headerDescription,
             pages = { ns.modules.CollectionTracker.title },
             buildPage = BuildCollectionTracker,
+        },
+        {
+            key = "MountPetPhotoStudio",
+            title = ns.modules.MountPetPhotoStudio.title,
+            description = headerDescription,
+            pages = { ns.modules.MountPetPhotoStudio.title },
+            buildPage = BuildPhotoStudio,
         },
     },
     })
@@ -515,11 +631,13 @@ registrationFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 registrationFrame:RegisterEvent("ADDON_LOADED")
 registrationFrame:SetScript("OnEvent", function(self, event, addonName)
     if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD"
-        or (event == "ADDON_LOADED" and addonName == "EllesmereUIOptions") then
+        or (event == "ADDON_LOADED" and (addonName == "EllesmereUIOptions" or addonName == "Blizzard_GameMenu")) then
         if RegisterToolboxPlugin() then
             self:UnregisterEvent("PLAYER_LOGIN")
             self:UnregisterEvent("PLAYER_ENTERING_WORLD")
-            self:UnregisterEvent("ADDON_LOADED")
+            if InstallGameMenuButton() then
+                self:UnregisterEvent("ADDON_LOADED")
+            end
         end
     end
 end)

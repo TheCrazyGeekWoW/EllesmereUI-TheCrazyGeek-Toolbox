@@ -90,6 +90,13 @@ function ns:HandleSlashCommand(input)
         end
     elseif command == "options" then
         ns:OpenToolboxOptions()
+    elseif command == "photo" then
+        local photoStudio = self.modules.MountPetPhotoStudio
+        if photoStudio and photoStudio.Toggle then
+            photoStudio:Toggle()
+        else
+            self:Print(string.format(self.locale.MODULE_UNKNOWN, "MountPetPhotoStudio"))
+        end
     elseif (command == "on" or command == "off") and moduleName ~= "" then
         local module = self.modules[moduleName]
         if module then
