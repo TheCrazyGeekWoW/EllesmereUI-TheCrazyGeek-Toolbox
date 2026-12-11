@@ -34,6 +34,9 @@ local petEntries = {}
 local achievementEntries = {}
 local pickerType = "mount"
 local pickerMatches = {}
+local BACKGROUND_PATHS = {
+    silvermoon = "Interface\\AddOns\\EllesmereUITheCrazyGeekToolbox\\Media\\PhotoStudio\\Backgrounds\\Silvermoon.png",
+}
 
 local function Pack(...)
     return { n = select("#", ...), ... }
@@ -163,7 +166,13 @@ end
 
 local function ApplyBackground()
     if not backgroundTexture then return end
-    local path = ns:GetModuleSettings("MountPetPhotoStudio").backgroundPath
+    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    local path
+    if settings.backgroundChoice == "silvermoon" then
+        path = BACKGROUND_PATHS.silvermoon
+    elseif settings.backgroundChoice == "custom" then
+        path = settings.backgroundPath
+    end
     if type(path) == "string" and path:match("%S") then
         backgroundTexture:SetColorTexture(0, 0, 0, 1)
         backgroundTexture:SetTexture(path)
@@ -632,12 +641,23 @@ function module:SetShowAchievement(enabled)
 end
 
 function module:SetBackgroundPath(path)
-    ns:GetModuleSettings("MountPetPhotoStudio").backgroundPath = path or ""
+    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    settings.backgroundPath = path or ""
+    settings.backgroundChoice = settings.backgroundPath:match("%S") and "custom" or "default"
+    ApplyBackground()
+end
+
+function module:SetBackgroundChoice(choice)
+    if choice ~= "default" and choice ~= "silvermoon" and choice ~= "custom" then return end
+    ns:GetModuleSettings("MountPetPhotoStudio").backgroundChoice = choice
     ApplyBackground()
 end
 
 function module:Enable()
     local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    if settings.backgroundChoice == nil then
+        settings.backgroundChoice = type(settings.backgroundPath) == "string" and settings.backgroundPath:match("%S") and "custom" or "default"
+    end
     for key, value in pairs(module.defaults) do
         if settings[key] == nil then settings[key] = value end
     end

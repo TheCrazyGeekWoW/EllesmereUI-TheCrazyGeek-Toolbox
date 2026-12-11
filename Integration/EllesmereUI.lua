@@ -552,6 +552,17 @@ local function BuildPhotoStudio(_, parent, yOffset)
         function(value) studio:SetShowAchievement(value) end)
     y = y - height
 
+    local backgroundChoices = {
+        default = ns.locale.PHOTO_STUDIO_BACKGROUND_DEFAULT,
+        silvermoon = ns.locale.PHOTO_STUDIO_BACKGROUND_SILVERMOON,
+        custom = ns.locale.PHOTO_STUDIO_BACKGROUND_CUSTOM,
+    }
+    _, height = W:Dropdown(parent, ns.locale.PHOTO_STUDIO_BACKGROUND, y, backgroundChoices,
+        function() return settings().backgroundChoice or "default" end,
+        function(value) studio:SetBackgroundChoice(value) end,
+        { "default", "silvermoon", "custom" })
+    y = y - height
+
     local backgroundLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     backgroundLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 5)
     backgroundLabel:SetText(ns.locale.PHOTO_STUDIO_BACKGROUND_PATH)
