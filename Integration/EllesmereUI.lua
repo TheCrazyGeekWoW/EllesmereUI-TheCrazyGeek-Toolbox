@@ -462,7 +462,6 @@ local function InstallGameMenuButton()
     local button = CreateFrame("Button", "EllesmereUITheCrazyGeekToolbox_GameMenuButton",
         menu, "MainMenuFrameButtonTemplate")
     gameMenuButton = button
-    button:SetText(toolboxLabel)
     button:Hide()
     button:SetScript("OnClick", function()
         if InCombatLockdown() then return end
@@ -511,6 +510,18 @@ local function InstallGameMenuButton()
         if EUI._StyleGameMenuButton then
             EUI._StyleGameMenuButton(button)
         end
+        local ellesmereButton = _G.EllesmereUI_GameMenuButton
+        local referenceFont = ellesmereButton and ellesmereButton:IsShown() and ellesmereButton:GetFontString()
+        local font = button:GetFontString()
+        if font and referenceFont then
+            font:SetFont(referenceFont:GetFont())
+        elseif font and EUI._StyleGameMenuButton and EUI.GetFontPath then
+            font:SetFont(EUI.GetFontPath() or "Fonts\\FRIZQT__.TTF", 13, "")
+        end
+
+        local r, g, b = ns.WindowAppearance:GetClassColorRGB()
+        local classColor = CreateColor(r, g, b)
+        button:SetText("TCG " .. classColor:WrapTextInColorCode("Toolbox"))
         button:Show()
         menu:SetHeight(menu:GetHeight() + rowHeight)
     end)
@@ -537,9 +548,40 @@ local function BuildPhotoStudio(_, parent, yOffset)
     y = y - height
 
     _, height = W:Toggle(parent, ns.locale.PHOTO_STUDIO_SHOW_ACHIEVEMENTS, y,
-        function() return settings().showAchievementPoints ~= false end,
-        function(value) studio:SetShowAchievementPoints(value) end)
+        function() return settings().showAchievement ~= false end,
+        function(value) studio:SetShowAchievement(value) end)
     y = y - height
+
+    local backgroundLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    backgroundLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 5)
+    backgroundLabel:SetText(ns.locale.PHOTO_STUDIO_BACKGROUND_PATH)
+    local backgroundPath = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    backgroundPath:SetSize(460, 24)
+    backgroundPath:SetPoint("TOPLEFT", backgroundLabel, "BOTTOMLEFT", 0, -8)
+    backgroundPath:SetAutoFocus(false)
+    backgroundPath:SetTextInsets(6, 6, 0, 0)
+    backgroundPath:SetText(settings().backgroundPath or "")
+    backgroundPath:SetScript("OnEnterPressed", function(self)
+        studio:SetBackgroundPath(self:GetText())
+        self:ClearFocus()
+    end)
+    backgroundPath:SetScript("OnEscapePressed", function(self)
+        self:SetText(settings().backgroundPath or "")
+        self:ClearFocus()
+    end)
+    backgroundPath:SetScript("OnEditFocusLost", function(self)
+        studio:SetBackgroundPath(self:GetText())
+    end)
+    backgroundPath:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(ns.locale.PHOTO_STUDIO_BACKGROUND_PATH_TOOLTIP, nil, nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    backgroundPath:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local backgroundHint = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    backgroundHint:SetPoint("TOPLEFT", backgroundPath, "BOTTOMLEFT", 0, -6)
+    backgroundHint:SetText(ns.locale.PHOTO_STUDIO_BACKGROUND_PATH_HINT)
+    y = y - 76
 
     local openButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     openButton:SetSize(220, 26)

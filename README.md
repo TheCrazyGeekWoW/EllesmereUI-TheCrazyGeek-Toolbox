@@ -72,9 +72,9 @@ Shows the collected and total counts for mounts, pets, and toys, plus the accoun
 
 ### Mount & Pet Photo Studio
 
-Open the studio with `/eutgt photo` or from its EllesmereUI settings page. It displays the current character model and can show a collected mount or battle pet beside the character, or leave the companion area empty. Use **Character only**, **Mount**, and **Pet** to choose a scene; search by name and browse matching collected companions with the arrow buttons. Drag a model to rotate it and use the mouse wheel over a model to zoom it. Resize from the lower-right corner and hold **Shift and drag** the window background to move it. Its size and position are saved.
+Open the full-screen studio with `/eutgt photo` or from its EllesmereUI settings page. Choose a collected mount, pet, or earned achievement from the searchable picker. Mount previews use Blizzard's model-scene attachment so the character can ride the selected mount when Blizzard allows a rider preview for it. Pet scenes show the character and the selected pet. The selected companion's icon and name are centered at the top; its information and a selected earned achievement can be shown independently. Drag the model to rotate it and use the mouse wheel to zoom.
 
-Companion information and the account achievement point score can each be shown or hidden. The score remains available in a character-only scene. The addon prepares the scene for screenshots; capture it using World of Warcraft's normal screenshot key. The module is disabled by default and needs in-game validation, especially for mount and pet model framing across different models.
+The **Take screenshot** button hides the controls briefly and invokes WoW's native screenshot capture, saving the full-screen studio composition in the game's Screenshots folder. To use a custom background image, install the image under the addon's `Media` folder and enter its texture path in the Photo Studio settings. WoW supports addon texture files such as PNG, TGA, and BLP; the addon cannot browse arbitrary folders or import files at runtime. The module is disabled by default and needs in-game validation, including model framing, achievements, and screenshot output.
 
 ## Architecture
 
