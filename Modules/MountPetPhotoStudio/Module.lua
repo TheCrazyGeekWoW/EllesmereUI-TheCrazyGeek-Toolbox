@@ -258,8 +258,8 @@ local function GetModelTransform(key)
     for _, field in ipairs({ "x", "y", "z", "facing" }) do
         if type(transform[field]) ~= "number" then transform[field] = 0 end
     end
-    transform.x = math.max(-0.45, math.min(0.45, transform.x))
-    transform.y = math.max(-0.45, math.min(0.45, transform.y))
+    transform.x = math.max(-16, math.min(16, transform.x))
+    transform.y = math.max(-16, math.min(16, transform.y))
     return transform
 end
 
@@ -336,15 +336,14 @@ local function MovePhotoSubject(horizontal, vertical)
     if not model then return end
 
     local transform = GetModelTransform(key)
-    transform.x = transform.x + horizontal * 0.025
-    transform.y = transform.y + vertical * 0.025
+    transform.x = transform.x + horizontal * 0.5
+    transform.y = transform.y + vertical * 0.5
     ApplyModelTransform(model, key)
 end
 
 local function GetPositionDragScale()
-    local scale = canvas and canvas:GetEffectiveScale() or UIParent:GetEffectiveScale()
-    local width, height = GetScreenWidth() * scale, GetScreenHeight() * scale
-    return math.sqrt(width * width + height * height)
+    local canvasScale = canvas and canvas:GetScale() or 1
+    return 64 * math.max(0.25, canvasScale)
 end
 
 local function GetTransformKeyForModel(model)
