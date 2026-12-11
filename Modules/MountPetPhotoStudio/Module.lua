@@ -11,6 +11,12 @@ local module = {
         showCompanionInfo = true,
         showAchievement = true,
         backgroundPath = "",
+        frozen = false,
+        transforms = {
+            player = { x = 0, y = 0, z = 0, facing = 0 },
+            companion = { x = 0, y = 0, z = 0, facing = 0 },
+            mount = { x = 0, y = 0, z = 0, facing = 0 },
+        },
         window = { width = 1050, height = 720, point = "CENTER", x = 0, y = 0 },
     },
 }
@@ -24,6 +30,7 @@ local companionModel
 local controls
 local backgroundButton
 local backgroundPicker
+local freezeButton
 local picker
 local pickerSearch
 local pickerRows = {}
@@ -176,6 +183,69 @@ local function FindByID(entries, id)
     end
 end
 
+local function GetModelTransform(key)
+    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    if type(settings.transforms) ~= "table" then settings.transforms = {} end
+    if type(settings.transforms[key]) ~= "table" then
+        settings.transforms[key] = { x = 0, y = 0, z = 0, facing = 0 }
+    end
+    local transform = settings.transforms[key]
+    for _, field in ipairs({ "x", "y", "z", "facing" }) do
+        if type(transform[field]) ~= "number" then transform[field] = 0 end
+    end
+    return transform
+end
+
+local function ApplyModelTransform(model, key)
+    if not model then return end
+    local transform = GetModelTransform(key)
+    SafeCall(model.SetPosition, model, transform.x, transform.y, transform.z)
+    SafeCall(model.SetFacing, model, transform.facing)
+end
+
+local function ApplyFreezeState()
+    local frozen = ns:GetModuleSettings("MountPetPhotoStudio").frozen == true
+    if mountScene then SafeCall(mountScene.SetPaused, mountScene, frozen, false) end
+    if playerModel then SafeCall(playerModel.SetPaused, playerModel, frozen) end
+    if companionModel then SafeCall(companionModel.SetPaused, companionModel, frozen) end
+end
+
+local function UpdateFreezeButton()
+    if not freezeButton then return end
+    local frozen = ns:GetModuleSettings("MountPetPhotoStudio").frozen == true
+    freezeButton:SetText(frozen and ns.locale.PHOTO_STUDIO_UNFREEZE or ns.locale.PHOTO_STUDIO_FREEZE)
+end
+
+local function RotatePhotoSubject(direction)
+    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    local model, key
+    if settings.companionType == "mount" and mountScene and mountScene:IsShown() then
+        model = mountScene:GetActorByTag("unwrapped")
+        key = "mount"
+    else
+        model = playerModel
+        key = "player"
+    end
+    if not model then return end
+
+    local transform = GetModelTransform(key)
+    transform.facing = transform.facing + direction * math.rad(30)
+    SafeCall(model.SetFacing, model, transform.facing)
+end
+
+local function GetPositionDragScale()
+    local scale = UIParent:GetEffectiveScale()
+    local width, height = GetScreenWidth() * scale, GetScreenHeight() * scale
+    return math.sqrt(width * width + height * height)
+end
+
+local function GetTransformKeyForModel(model)
+    local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+    if model == companionModel and settings.companionType == "mount" then return "mount" end
+    if model == companionModel then return "companion" end
+    return "player"
+end
+
 local function InitializeMountSceneCamera()
     if not mountScene or not mountScene:IsShown() then return end
     local x, y, z = mountScene:GetCameraPosition()
@@ -200,13 +270,27 @@ local function ApplyBackground()
     elseif settings.backgroundChoice == "custom" then
         path = settings.backgroundPath
     end
+    backgroundTexture:SetTexCoord(0, 1, 0, 1)
     if type(path) == "string" and path:match("%S") then
         backgroundTexture:SetColorTexture(0, 0, 0, 1)
         backgroundTexture:SetTexture(path)
-    else
-        backgroundTexture:SetTexture(nil)
-        backgroundTexture:SetColorTexture(0.055, 0.035, 0.10, 1)
+        if backgroundTexture:GetTexture() then
+            if settings.backgroundChoice == "silvermoon" then
+                local sourceAspect = 2 -- Bundled Silvermoon background is 2048 x 1024.
+                local targetAspect = backgroundTexture:GetWidth() / math.max(1, backgroundTexture:GetHeight())
+                if targetAspect < sourceAspect then
+                    local visible = targetAspect / sourceAspect
+                    backgroundTexture:SetTexCoord((1 - visible) / 2, 1 - (1 - visible) / 2, 0, 1)
+                elseif targetAspect > sourceAspect then
+                    local visible = sourceAspect / targetAspect
+                    backgroundTexture:SetTexCoord(0, 1, (1 - visible) / 2, 1 - (1 - visible) / 2)
+                end
+            end
+            return
+        end
     end
+    backgroundTexture:SetTexture(nil)
+    backgroundTexture:SetColorTexture(0.055, 0.035, 0.10, 1)
 end
 
 local function UpdateBackgroundButton()
@@ -270,6 +354,7 @@ local function RefreshScene()
                 end)
                 mountScene:AttachPlayerToMount(mountActor, mount.animID, mount.isSelfMount,
                     mount.disablePlayerMountPreview, mount.spellVisualKitID, useNativeForm)
+                ApplyModelTransform(mountActor, "mount")
                 InitializeMountSceneCamera()
                 C_Timer.After(0.15, InitializeMountSceneCamera)
             else
@@ -281,6 +366,8 @@ local function RefreshScene()
                 companionModel:ClearModel()
                 SafeCall(playerModel.SetUnit, playerModel, "player")
                 companionModel:SetDisplayInfo(mount.displayID)
+                ApplyModelTransform(playerModel, "player")
+                ApplyModelTransform(companionModel, "mount")
             end
         else
             mountScene:Hide()
@@ -291,6 +378,8 @@ local function RefreshScene()
             companionModel:ClearModel()
             SafeCall(playerModel.SetUnit, playerModel, "player")
             companionModel:SetDisplayInfo(mount.displayID)
+            ApplyModelTransform(playerModel, "player")
+            ApplyModelTransform(companionModel, "mount")
         end
         companionIcon:SetTexture(mount.icon)
         companionTitle:SetText(mount.name or "")
@@ -304,6 +393,8 @@ local function RefreshScene()
         companionModel:Show()
         companionModel:ClearModel()
         companionModel:SetCreature(pet.creatureID or 0, pet.displayID)
+        ApplyModelTransform(playerModel, "player")
+        ApplyModelTransform(companionModel, "companion")
         companionModel:SetCamDistanceScale(companionModel.zoomScale or 1)
         companionIcon:SetTexture(pet.icon)
         companionTitle:SetText(pet.name or "")
@@ -324,6 +415,7 @@ local function RefreshScene()
         else
             companionTitle:SetText(ns.locale.PHOTO_STUDIO_NO_COMPANION)
         end
+        ApplyModelTransform(playerModel, "player")
     end
 
     if settings.showAchievement and achievement then
@@ -342,6 +434,8 @@ local function RefreshScene()
         achievementCard:Hide()
     end
     companionInfo:SetShown(settings.showCompanionInfo and settings.companionType ~= "none")
+    ApplyFreezeState()
+    UpdateFreezeButton()
 end
 
 local function GetPickerEntries()
@@ -421,21 +515,27 @@ local function ApplyCameraInput(modelScene)
     modelScene:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" then return end
         self.dragActor = self:GetActorByTag("unwrapped")
-        self.dragFacing = self.dragActor and self.dragActor:GetFacing() or nil
-        self.dragLastX = select(1, GetCursorPosition())
+        if not self.dragActor then return end
+        self.dragStartX, self.dragStartY = GetCursorPosition()
+        self.dragTransform = GetModelTransform("mount")
+        self.dragStartPosition = { self.dragTransform.x, self.dragTransform.y, self.dragTransform.z }
     end)
     modelScene:SetScript("OnMouseUp", function(self, button)
         if button == "LeftButton" then self.dragActor = nil end
     end)
     modelScene:SetScript("OnUpdate", function(self)
-        if not self.dragActor or not self.dragFacing or not IsMouseButtonDown("LeftButton") then
+        if not self.dragActor or not IsMouseButtonDown("LeftButton") then
             self.dragActor = nil
             return
         end
-        local x = select(1, GetCursorPosition())
-        local scale = UIParent:GetEffectiveScale()
-        self.dragActor:SetFacing(self.dragFacing + ((x - (self.dragLastX or x)) / scale) * 0.01)
-        self.dragLastX = x
+        local x, y = GetCursorPosition()
+        local divisor = GetPositionDragScale()
+        if divisor <= 0 then return end
+        local transform = GetModelTransform("mount")
+        transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
+        transform.y = self.dragStartPosition[2] + (y - self.dragStartY) / divisor
+        transform.z = self.dragStartPosition[3]
+        SafeCall(self.dragActor.SetPosition, self.dragActor, transform.x, transform.y, transform.z)
     end)
     modelScene:SetScript("OnMouseWheel", function(self, delta)
         local home = self.cameraHome
@@ -452,24 +552,32 @@ local function ApplyCameraInput(modelScene)
 end
 
 local function ApplyPlayerModelInput(model)
+    local transformKey
     model.zoomScale = 1
     model:EnableMouse(true)
     model:EnableMouseWheel(true)
     model:SetScript("OnMouseDown", function(self, button)
         if button == "LeftButton" then
-            self.rotating = true
-            self.lastCursorX = select(1, GetCursorPosition())
+            transformKey = GetTransformKeyForModel(self)
+            self.dragging = true
+            self.dragStartX, self.dragStartY = GetCursorPosition()
+            local transform = GetModelTransform(transformKey)
+            self.dragStartPosition = { transform.x, transform.y, transform.z }
         end
     end)
-    model:SetScript("OnMouseUp", function(self) self.rotating = false end)
+    model:SetScript("OnMouseUp", function(self) self.dragging = false end)
     model:SetScript("OnUpdate", function(self)
-        if self.rotating and IsMouseButtonDown("LeftButton") then
-            local x = select(1, GetCursorPosition())
-            local scale = UIParent:GetEffectiveScale()
-            self:SetFacing((self:GetFacing() or 0) + ((x - (self.lastCursorX or x)) / scale) * 0.01)
-            self.lastCursorX = x
+        if self.dragging and IsMouseButtonDown("LeftButton") then
+            local x, y = GetCursorPosition()
+            local divisor = GetPositionDragScale()
+            if divisor <= 0 then return end
+            local transform = GetModelTransform(transformKey)
+            transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
+            transform.y = self.dragStartPosition[2] + (y - self.dragStartY) / divisor
+            transform.z = self.dragStartPosition[3]
+            SafeCall(self.SetPosition, self, transform.x, transform.y, transform.z)
         else
-            self.rotating = false
+            self.dragging = false
         end
     end)
     model:SetScript("OnMouseWheel", function(self, delta)
@@ -648,10 +756,6 @@ local function CreateWindow()
     frame:SetSize(window.width, window.height)
     frame:SetPoint(window.point or "CENTER", UIParent, window.relativePoint or window.point or "CENTER", window.x or 0, window.y or 0)
 
-    backgroundTexture = frame:CreateTexture(nil, "BACKGROUND")
-    backgroundTexture:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
-    backgroundTexture:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
-
     local header = CreateFrame("Frame", nil, frame)
     header:SetHeight(28)
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
@@ -676,6 +780,9 @@ local function CreateWindow()
     stage = CreateFrame("Frame", nil, frame)
     stage:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -82)
     stage:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 112)
+
+    backgroundTexture = stage:CreateTexture(nil, "BACKGROUND")
+    backgroundTexture:SetAllPoints(stage)
 
     mountScene = CreateFrame("ModelScene", nil, stage, "NoCameraControlModelSceneMixinTemplate")
     mountScene:SetAllPoints(stage)
@@ -742,21 +849,21 @@ local function CreateWindow()
     achievementCard:Hide()
 
     controls = CreateFrame("Frame", nil, frame)
-    controls:SetSize(820, 34)
+    controls:SetSize(820, 66)
     controls:SetPoint("BOTTOM", frame, "BOTTOM", 0, 5)
     local characterOnly = MakeButton(controls, ns.locale.PHOTO_STUDIO_MODE_NONE, 94, function()
         ns:GetModuleSettings("MountPetPhotoStudio").companionType = "none"
         RefreshScene()
     end)
-    characterOnly:SetPoint("LEFT", controls, "LEFT", 0, 0)
+    characterOnly:SetPoint("LEFT", controls, "LEFT", 0, 16)
     local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 118, function() OpenPicker("mount") end)
-    mounts:SetPoint("LEFT", characterOnly, "RIGHT", 5, 0)
+    mounts:SetPoint("LEFT", characterOnly, "RIGHT", 5, 16)
     local pets = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_PET, 112, function() OpenPicker("pet") end)
-    pets:SetPoint("LEFT", mounts, "RIGHT", 5, 0)
+    pets:SetPoint("LEFT", mounts, "RIGHT", 5, 16)
     local achievements = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_ACHIEVEMENT, 128, function() OpenPicker("achievement") end)
-    achievements:SetPoint("LEFT", pets, "RIGHT", 5, 0)
+    achievements:SetPoint("LEFT", pets, "RIGHT", 5, 16)
     backgroundButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_BACKGROUND_BUTTON, 142, ToggleBackgroundPicker)
-    backgroundButton:SetPoint("LEFT", achievements, "RIGHT", 5, 0)
+    backgroundButton:SetPoint("LEFT", achievements, "RIGHT", 5, 16)
     local screenshot = MakeButton(controls, ns.locale.PHOTO_STUDIO_SCREENSHOT, 100, function()
         controls:Hide()
         picker:Hide()
@@ -766,6 +873,7 @@ local function CreateWindow()
         frame:ClearAllPoints()
         frame:SetAllPoints(UIParent)
         C_Timer.After(0.15, function()
+            ApplyBackground()
             if Screenshot then Screenshot() end
             C_Timer.After(0.15, function()
                 if not frame then return end
@@ -773,14 +881,26 @@ local function CreateWindow()
                 frame:SetSize(window.width, window.height)
                 frame:SetPoint(window.point or "CENTER", UIParent, window.relativePoint or window.point or "CENTER", window.x or 0, window.y or 0)
                 frame.screenshotMode = false
+                ApplyBackground()
                 header:Show()
                 controls:Show()
             end)
         end)
     end)
-    screenshot:SetPoint("LEFT", backgroundButton, "RIGHT", 5, 0)
+    screenshot:SetPoint("LEFT", backgroundButton, "RIGHT", 5, 16)
     local close = MakeButton(controls, CLOSE, 60, function() frame:Hide() end)
-    close:SetPoint("LEFT", screenshot, "RIGHT", 5, 0)
+    close:SetPoint("LEFT", screenshot, "RIGHT", 5, 16)
+    local turnLeft = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_LEFT, 140, function() RotatePhotoSubject(-1) end)
+    turnLeft:SetPoint("RIGHT", controls, "CENTER", -80, -16)
+    freezeButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_FREEZE, 150, function()
+        local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+        settings.frozen = not settings.frozen
+        ApplyFreezeState()
+        UpdateFreezeButton()
+    end)
+    freezeButton:SetPoint("CENTER", controls, "CENTER", 0, -16)
+    local turnRight = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_RIGHT, 140, function() RotatePhotoSubject(1) end)
+    turnRight:SetPoint("LEFT", controls, "CENTER", 80, -16)
 
     local resize = CreateFrame("Button", nil, frame)
     resize:SetSize(18, 18)
@@ -797,6 +917,7 @@ local function CreateWindow()
     frame:SetScript("OnSizeChanged", function(self, width, height)
         if not self.screenshotMode then
             window.width, window.height = width, height
+            ApplyBackground()
         end
     end)
 
@@ -866,7 +987,16 @@ function module:Enable()
         settings.backgroundChoice = type(settings.backgroundPath) == "string" and settings.backgroundPath:match("%S") and "custom" or "default"
     end
     for key, value in pairs(module.defaults) do
-        if settings[key] == nil then settings[key] = value end
+        if key ~= "transforms" and settings[key] == nil then settings[key] = value end
+    end
+    if type(settings.transforms) ~= "table" then settings.transforms = {} end
+    for key, defaults in pairs(module.defaults.transforms) do
+        if type(settings.transforms[key]) ~= "table" then settings.transforms[key] = {} end
+        for field, value in pairs(defaults) do
+            if type(settings.transforms[key][field]) ~= "number" then
+                settings.transforms[key][field] = value
+            end
+        end
     end
     if type(settings.window) ~= "table" then settings.window = {} end
     for key, value in pairs(module.defaults.window) do
