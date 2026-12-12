@@ -362,7 +362,9 @@ local function ZoomMountScene(delta)
     end
     if not home then return end
 
-    mountScene.cameraZoom = math.max(0.12, math.min(2, (mountScene.cameraZoom or 1) - delta * 0.12))
+    -- ModelScene camera position scales inversely with apparent model size.
+    -- Allow a much closer view for mounted models, as in the Dressing Room.
+    mountScene.cameraZoom = math.max(0.035, math.min(2, (mountScene.cameraZoom or 1) - delta * 0.12))
     mountScene:SetCameraPosition(
         home.x * mountScene.cameraZoom,
         home.y * mountScene.cameraZoom,
@@ -700,7 +702,7 @@ local function ApplyPlayerModelInput(model)
         end
     end)
     model:SetScript("OnMouseWheel", function(self, delta)
-        self.zoomScale = math.max(0.35, math.min(3, self.zoomScale - delta * 0.1))
+        self.zoomScale = math.max(0.15, math.min(5, self.zoomScale - delta * 0.12))
         self:SetCamDistanceScale(self.zoomScale)
     end)
 end
@@ -771,7 +773,7 @@ local function ApplySceneDragInput()
         local cursorX = GetCursorPosition()
         local model = GetModelAtCursor(cursorX)
         if not model or not model.SetCamDistanceScale then return end
-        model.zoomScale = math.max(0.35, math.min(3, (model.zoomScale or 1) - delta * 0.1))
+        model.zoomScale = math.max(0.15, math.min(5, (model.zoomScale or 1) - delta * 0.12))
         model:SetCamDistanceScale(model.zoomScale)
     end)
 end
@@ -1207,9 +1209,20 @@ function module:Open()
     if not frame then return end
     settings.companionType = "none"
     settings.showAchievement = false
-    RefreshScene()
-    frame:SetPropagateKeyboardInput(true)
     frame:Show()
+    frame:SetPropagateKeyboardInput(true)
+    -- Build the player model after the parent and stage are visible. DressUpModel
+    -- may not initialize SetUnit correctly while its parent frame is hidden.
+    C_Timer.After(0, function()
+        if frame and frame:IsShown() then
+            RefreshScene()
+            if playerModel and playerModel:IsShown() then
+                SafeCall(playerModel.RefreshUnit, playerModel)
+                CaptureModelBaseTransform(playerModel)
+                ApplyModelTransform(playerModel, "player")
+            end
+        end
+    end)
     controls:Show()
     KeepControlsOnScreen()
 end
