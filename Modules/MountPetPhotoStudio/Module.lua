@@ -1209,14 +1209,21 @@ function module:Open()
     if not frame then return end
     settings.companionType = "none"
     settings.showAchievement = false
+    -- Start each session with a reliable, visible full-body player view. Old
+    -- camera-space offsets can otherwise leave the model outside the canvas.
+    local playerTransform = GetModelTransform("player")
+    playerTransform.x, playerTransform.y, playerTransform.z = 0, 0, 0
+    if playerModel then playerModel.zoomScale = 1 end
     frame:Show()
     frame:SetPropagateKeyboardInput(true)
-    -- Build the player model after the parent and stage are visible. DressUpModel
-    -- may not initialize SetUnit correctly while its parent frame is hidden.
+    -- Build the player model after the parent and stage are visible.
     C_Timer.After(0, function()
         if frame and frame:IsShown() then
             RefreshScene()
             if playerModel and playerModel:IsShown() then
+                SafeCall(playerModel.SetUnit, playerModel, "player")
+                SafeCall(playerModel.SetCamera, playerModel, 1)
+                SafeCall(playerModel.SetCamDistanceScale, playerModel, 1)
                 SafeCall(playerModel.RefreshUnit, playerModel)
                 CaptureModelBaseTransform(playerModel)
                 ApplyModelTransform(playerModel, "player")
