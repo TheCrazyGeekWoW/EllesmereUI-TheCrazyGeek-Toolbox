@@ -12,6 +12,7 @@ local module = {
         showAchievement = true,
         backgroundPath = "",
         frozen = false,
+        petInFront = true,
         transforms = {
             player = { x = 0, y = 0, z = 0, facing = 0 },
             companion = { x = 0, y = 0, z = 0, facing = 0 },
@@ -49,6 +50,8 @@ local backgroundButton
 local backgroundPicker
 local freezeButton
 local clearAchievementButton
+local petLayerButton
+local UpdatePetLayerControls
 local picker
 local pickerSearch
 local pickerRows = {}
@@ -618,6 +621,7 @@ local function RefreshScene()
         companionCard:SetSize(textWidth + companionIcon:GetWidth() + 48, 81)
     end
     companionCard:SetShown(not not hasCompanion)
+    if UpdatePetLayerControls then UpdatePetLayerControls() end
     ApplyFreezeState()
     UpdateFreezeButton()
 end
@@ -1150,6 +1154,12 @@ local function CreateWindow()
         UpdateFreezeButton()
     end)
     local turnRight = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_RIGHT, 155, function() RotatePhotoSubject(1) end)
+    petLayerButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_PET_FRONT, 190, function()
+        local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+        settings.petInFront = settings.petInFront == false
+        if UpdatePetLayerControls then UpdatePetLayerControls() end
+    end)
+    petLayerButton:Hide()
     local function PositionButtonRow(buttons, y, gap)
         local totalWidth = 0
         for index, button in ipairs(buttons) do
@@ -1163,8 +1173,24 @@ local function CreateWindow()
             cursor = cursor + button:GetWidth() + gap
         end
     end
+    UpdatePetLayerControls = function()
+        local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+        local petInFront = settings.petInFront ~= false
+        local companionInFront = settings.companionType ~= "pet" or petInFront
+        petLayerButton:SetText(petInFront and ns.locale.PHOTO_STUDIO_PET_FRONT or ns.locale.PHOTO_STUDIO_PET_BACK)
+        petLayerButton:SetShown(settings.companionType == "pet")
+        if playerModel and companionModel and stage then
+            local backLevel = stage:GetFrameLevel() + 1
+            local frontLevel = stage:GetFrameLevel() + 2
+            playerModel:SetFrameLevel(companionInFront and backLevel or frontLevel)
+            companionModel:SetFrameLevel(companionInFront and frontLevel or backLevel)
+        end
+        local buttons = { turnLeft, freezeButton, turnRight }
+        if petLayerButton:IsShown() then buttons[#buttons + 1] = petLayerButton end
+        PositionButtonRow(buttons, -20, 6)
+    end
     PositionButtonRow({ characterOnly, mounts, pets, achievements, clearAchievementButton, backgroundButton, screenshot, close }, 20, 6)
-    PositionButtonRow({ turnLeft, freezeButton, turnRight }, -20, 6)
+    UpdatePetLayerControls()
 
     local resize = CreateFrame("Button", nil, frame)
     resize:SetSize(18, 18)
