@@ -762,6 +762,7 @@ local function ApplySceneDragInput()
     dragOverlay = CreateFrame("Frame", nil, stage)
     dragOverlay:SetAllPoints(stage)
     dragOverlay:SetFrameLevel(stage:GetFrameLevel() + 5)
+    dragOverlay:SetFrameStrata("FULLSCREEN")
     dragOverlay:EnableMouse(true)
     dragOverlay:EnableMouseWheel(true)
     dragOverlay:SetScript("OnMouseDown", function(self, button)
@@ -1184,8 +1185,8 @@ local function CreateWindow()
             local frontLevel = stage:GetFrameLevel() + 2
             playerModel:SetFrameLevel(companionInFront and backLevel or frontLevel)
             companionModel:SetFrameLevel(companionInFront and frontLevel or backLevel)
-            SafeCall(playerModel.SetModelDrawLayer, playerModel, companionInFront and "ARTWORK" or "OVERLAY")
-            SafeCall(companionModel.SetModelDrawLayer, companionModel, companionInFront and "OVERLAY" or "ARTWORK")
+            playerModel:SetFrameStrata(companionInFront and "DIALOG" or "FULLSCREEN")
+            companionModel:SetFrameStrata(companionInFront and "FULLSCREEN" or "DIALOG")
         end
         local buttons = { turnLeft, freezeButton, turnRight }
         if petLayerButton:IsShown() then buttons[#buttons + 1] = petLayerButton end
