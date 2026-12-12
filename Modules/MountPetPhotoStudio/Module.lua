@@ -453,6 +453,11 @@ local function RefreshScene()
         if settings.companionType == "none" then
             playerModel:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
             playerModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
+        elseif settings.companionType == "pet" then
+            playerModel:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
+            playerModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
+            companionModel:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
+            companionModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
         else
             playerModel:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
             playerModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOM", -4, 0)
@@ -1018,12 +1023,14 @@ local function CreateWindow()
     ApplyCameraInput(mountScene)
 
     playerModel = CreateFrame("DressUpModel", nil, stage)
+    playerModel:SetFrameLevel(stage:GetFrameLevel() + 1)
     playerModel:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
     playerModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOM", -4, 0)
     playerModel:SetKeepModelOnHide(true)
     ApplyPlayerModelInput(playerModel)
 
     companionModel = CreateFrame("PlayerModel", nil, stage)
+    companionModel:SetFrameLevel(stage:GetFrameLevel() + 2)
     companionModel:SetPoint("TOPLEFT", stage, "TOP", 4, 0)
     companionModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
     companionModel:SetKeepModelOnHide(true)
