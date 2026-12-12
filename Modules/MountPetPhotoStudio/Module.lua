@@ -259,8 +259,9 @@ local function GetModelTransform(key)
     for _, field in ipairs({ "x", "y", "z", "facing" }) do
         if type(transform[field]) ~= "number" then transform[field] = 0 end
     end
-    transform.x = math.max(-16, math.min(16, transform.x))
-    transform.y = math.max(-16, math.min(16, transform.y))
+    local maxOffset = key == "mount" and CANVAS_WIDTH or 16
+    transform.x = math.max(-maxOffset, math.min(maxOffset, transform.x))
+    transform.y = math.max(-maxOffset, math.min(maxOffset, transform.y))
     return transform
 end
 
@@ -268,14 +269,12 @@ local function ApplyModelTransform(model, key)
     if not model then return end
     local transform = GetModelTransform(key)
     local base = model.photoStudioBasePosition or { x = 0, y = 0, z = 0 }
-    local x, y, z = base.x + transform.x, base.y + transform.y, base.z + transform.z
-    local camera = mountScene and mountScene.cameraHome
-    if key == "mount" and type(model.SetYaw) == "function" and camera then
-        x = base.x + camera.rx * transform.x + camera.ux * transform.y
-        y = base.y + camera.ry * transform.x + camera.uy * transform.y
-        z = base.z + camera.rz * transform.x + camera.uz * transform.y + transform.z
+    if key == "mount" and type(model.SetYaw) == "function" and mountScene then
+        local view = mountScene.photoStudioBaseView or { x = 0, y = 0 }
+        SafeCall(mountScene.SetViewTranslation, mountScene, view.x + transform.x, view.y + transform.y)
+    else
+        SafeCall(model.SetPosition, model, base.x, base.y + transform.x, base.z + transform.y + transform.z)
     end
-    SafeCall(model.SetPosition, model, x, y, z)
     local setOrientation = type(model.SetYaw) == "function" and model.SetYaw or model.SetFacing
     SafeCall(setOrientation, model, (model.photoStudioBaseFacing or 0) + transform.facing)
 end
@@ -332,8 +331,8 @@ local function RotatePhotoSubject(direction)
 end
 
 local function GetPositionDragScale()
-    local canvasScale = canvas and canvas:GetScale() or 1
-    return 64 * math.max(0.25, canvasScale)
+    local scale = canvas and canvas:GetEffectiveScale() or UIParent:GetEffectiveScale()
+    return 64 * math.max(0.25, scale)
 end
 
 local function GetTransformKeyForModel(model)
@@ -346,25 +345,11 @@ end
 local function InitializeMountSceneCamera()
     if not mountScene or not mountScene:IsShown() then return end
     local x, y, z = mountScene:GetCameraPosition()
-    local forwardX, forwardY, forwardZ = mountScene:GetCameraForward()
-    local rightX, rightY, rightZ = mountScene:GetCameraRight()
-    local upX, upY, upZ = mountScene:GetCameraUp()
-    if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number"
-        or type(forwardX) ~= "number" or type(forwardY) ~= "number" or type(forwardZ) ~= "number"
-        or type(rightX) ~= "number" or type(rightY) ~= "number" or type(rightZ) ~= "number"
-        or type(upX) ~= "number" or type(upY) ~= "number" or type(upZ) ~= "number" then
-        return
-    end
+    if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return end
 
     local distance = math.sqrt(x * x + y * y + z * z)
     if distance <= 0 then return end
-    mountScene.cameraHome = {
-        x = x, y = y, z = z,
-        fx = forwardX, fy = forwardY, fz = forwardZ,
-        rx = rightX, ry = rightY, rz = rightZ,
-        ux = upX, uy = upY, uz = upZ,
-        distance = distance,
-    }
+    mountScene.cameraHome = { x = x, y = y, z = z, distance = distance }
     mountScene.cameraZoom = 1
 end
 
@@ -488,6 +473,11 @@ local function RefreshScene()
                 end)
                 mountScene:AttachPlayerToMount(mountActor, mount.animID, mount.isSelfMount,
                     mount.disablePlayerMountPreview, mount.spellVisualKitID, useNativeForm)
+                local viewX, viewY = mountScene:GetViewTranslation()
+                mountScene.photoStudioBaseView = {
+                    x = type(viewX) == "number" and viewX or 0,
+                    y = type(viewY) == "number" and viewY or 0,
+                }
                 CaptureModelBaseTransform(mountActor)
                 InitializeMountSceneCamera()
                 ApplyModelTransform(mountActor, "mount")
@@ -764,7 +754,8 @@ local function ApplySceneDragInput()
             return
         end
         local x, y = GetCursorPosition()
-        local divisor = GetPositionDragScale()
+        local isSceneActor = self.dragKey == "mount" and type(self.dragModel.SetYaw) == "function"
+        local divisor = isSceneActor and math.max(0.25, canvas:GetEffectiveScale()) or GetPositionDragScale()
         if divisor <= 0 then return end
         local transform = GetModelTransform(self.dragKey)
         transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
