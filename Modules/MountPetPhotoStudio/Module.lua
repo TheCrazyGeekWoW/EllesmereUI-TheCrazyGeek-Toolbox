@@ -349,7 +349,14 @@ local function InitializeMountSceneCamera()
 
     local distance = math.sqrt(x * x + y * y + z * z)
     if distance <= 0 then return end
-    mountScene.cameraHome = { x = x, y = y, z = z, distance = distance }
+    local fieldOfView = SafeCall(mountScene.GetCameraFieldOfView, mountScene)
+    mountScene.cameraHome = {
+        x = x,
+        y = y,
+        z = z,
+        distance = distance,
+        fieldOfView = type(fieldOfView) == "number" and fieldOfView > 0 and fieldOfView or nil,
+    }
     mountScene.cameraZoom = 1
 end
 
@@ -362,14 +369,15 @@ local function ZoomMountScene(delta)
     end
     if not home then return end
 
-    -- ModelScene camera position scales inversely with apparent model size.
-    -- Allow a much closer view for mounted models, as in the Dressing Room.
-    mountScene.cameraZoom = math.max(0.035, math.min(2, (mountScene.cameraZoom or 1) - delta * 0.12))
-    mountScene:SetCameraPosition(
-        home.x * mountScene.cameraZoom,
-        home.y * mountScene.cameraZoom,
-        home.z * mountScene.cameraZoom
-    )
+    -- Changing camera position did not reliably affect ModelScene mount previews.
+    -- Field of view gives consistent wheel zoom for the rider and mount together.
+    mountScene.cameraZoom = math.max(0.25, math.min(4, (mountScene.cameraZoom or 1) + delta * 0.12))
+    if home.fieldOfView and type(mountScene.SetCameraFieldOfView) == "function" then
+        mountScene:SetCameraFieldOfView(math.max(0.10, math.min(2.2, home.fieldOfView / mountScene.cameraZoom)))
+    else
+        local positionScale = 1 / mountScene.cameraZoom
+        mountScene:SetCameraPosition(home.x * positionScale, home.y * positionScale, home.z * positionScale)
+    end
 end
 
 local function ApplyBackground()
