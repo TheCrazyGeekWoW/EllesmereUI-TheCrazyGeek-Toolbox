@@ -1028,8 +1028,6 @@ local function CreateWindow()
 
     playerModel = CreateFrame("DressUpModel", nil, stage)
     playerModel:SetFrameLevel(stage:GetFrameLevel() + 1)
-    SafeCall(playerModel.SetFlattensRenderLayers, playerModel, true)
-    SafeCall(playerModel.SetIsFrameBuffer, playerModel, true)
     playerModel:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
     playerModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOM", -4, 0)
     playerModel:SetKeepModelOnHide(true)
@@ -1037,8 +1035,6 @@ local function CreateWindow()
 
     companionModel = CreateFrame("PlayerModel", nil, stage)
     companionModel:SetFrameLevel(stage:GetFrameLevel() + 2)
-    SafeCall(companionModel.SetFlattensRenderLayers, companionModel, true)
-    SafeCall(companionModel.SetIsFrameBuffer, companionModel, true)
     companionModel:SetPoint("TOPLEFT", stage, "TOP", 4, 0)
     companionModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
     companionModel:SetKeepModelOnHide(true)
@@ -1188,6 +1184,8 @@ local function CreateWindow()
             local frontLevel = stage:GetFrameLevel() + 2
             playerModel:SetFrameLevel(companionInFront and backLevel or frontLevel)
             companionModel:SetFrameLevel(companionInFront and frontLevel or backLevel)
+            SafeCall(playerModel.SetModelDrawLayer, playerModel, companionInFront and "ARTWORK" or "OVERLAY")
+            SafeCall(companionModel.SetModelDrawLayer, companionModel, companionInFront and "OVERLAY" or "ARTWORK")
         end
         local buttons = { turnLeft, freezeButton, turnRight }
         if petLayerButton:IsShown() then buttons[#buttons + 1] = petLayerButton end
