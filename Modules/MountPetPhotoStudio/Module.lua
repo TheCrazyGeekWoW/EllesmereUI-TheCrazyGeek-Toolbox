@@ -543,12 +543,26 @@ local function RefreshScene()
         companionModel:Show()
         RestoreModelBaseTransform(companionModel)
         companionModel:ClearModel()
-        companionModel:SetCreature(pet.creatureID or 0, pet.displayID)
+        companionModel.zoomScale = 0.65
+        companionModel:SetDisplayInfo(pet.displayID)
         CaptureModelBaseTransform(playerModel)
         CaptureModelBaseTransform(companionModel)
         ApplyModelTransform(playerModel, "player")
         ApplyModelTransform(companionModel, "companion")
         companionModel:SetCamDistanceScale(companionModel.zoomScale or 1)
+        local selectedPetID = pet.id
+        C_Timer.After(0.1, function()
+            local currentSettings = ns:GetModuleSettings("MountPetPhotoStudio")
+            if not frame or not frame:IsShown() or not companionModel or not companionModel:IsShown()
+                or currentSettings.companionType ~= "pet" or currentSettings.selectedPetID ~= selectedPetID then
+                return
+            end
+            companionModel:SetDisplayInfo(pet.displayID)
+            SafeCall(companionModel.RefreshCamera, companionModel)
+            companionModel:SetCamDistanceScale(companionModel.zoomScale or 0.65)
+            CaptureModelBaseTransform(companionModel)
+            ApplyModelTransform(companionModel, "companion")
+        end)
         companionIcon:SetTexture(pet.icon)
         companionTitle:SetText(pet.name or "")
         local petInfo = pet.level and string.format(ns.locale.PHOTO_STUDIO_PET_LEVEL, pet.level) or pet.description or ""
@@ -637,6 +651,8 @@ local function SelectEntry(entry)
     elseif pickerType == "pet" then
         settings.selectedPetID = entry.id
         settings.companionType = "pet"
+        local companionTransform = GetModelTransform("companion")
+        companionTransform.x, companionTransform.y, companionTransform.z = 0, 0, 0
     else
         settings.selectedAchievementID = entry.id
         settings.showAchievement = true
