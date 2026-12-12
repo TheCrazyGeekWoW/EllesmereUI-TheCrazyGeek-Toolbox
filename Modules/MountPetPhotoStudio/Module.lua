@@ -378,8 +378,11 @@ local function ZoomMountScene(delta)
     if not home then return end
 
     mountScene.cameraZoom = math.max(0.12, math.min(2, (mountScene.cameraZoom or 1) - delta * 0.12))
-    local offset = (1 - mountScene.cameraZoom) * home.distance
-    mountScene:SetCameraPosition(home.x + home.fx * offset, home.y + home.fy * offset, home.z + home.fz * offset)
+    mountScene:SetCameraPosition(
+        home.x * mountScene.cameraZoom,
+        home.y * mountScene.cameraZoom,
+        home.z * mountScene.cameraZoom
+    )
 end
 
 local function ApplyBackground()
@@ -764,8 +767,7 @@ local function ApplySceneDragInput()
         local divisor = GetPositionDragScale()
         if divisor <= 0 then return end
         local transform = GetModelTransform(self.dragKey)
-        local horizontalDirection = type(self.dragModel.SetYaw) == "function" and 1 or -1
-        transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor * horizontalDirection
+        transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
         transform.y = self.dragStartPosition[2] + (y - self.dragStartY) / divisor
         transform.z = self.dragStartPosition[3]
         ApplyModelTransform(self.dragModel, self.dragKey)
