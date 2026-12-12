@@ -12,7 +12,6 @@ local module = {
         showAchievement = true,
         backgroundPath = "",
         frozen = false,
-        petInFront = true,
         transforms = {
             player = { x = 0, y = 0, z = 0, facing = 0 },
             companion = { x = 0, y = 0, z = 0, facing = 0 },
@@ -50,8 +49,6 @@ local backgroundButton
 local backgroundPicker
 local freezeButton
 local clearAchievementButton
-local petLayerButton
-local UpdatePetLayerControls
 local picker
 local pickerSearch
 local pickerRows = {}
@@ -621,7 +618,6 @@ local function RefreshScene()
         companionCard:SetSize(textWidth + companionIcon:GetWidth() + 48, 81)
     end
     companionCard:SetShown(not not hasCompanion)
-    if UpdatePetLayerControls then UpdatePetLayerControls() end
     ApplyFreezeState()
     UpdateFreezeButton()
 end
@@ -762,7 +758,6 @@ local function ApplySceneDragInput()
     dragOverlay = CreateFrame("Frame", nil, stage)
     dragOverlay:SetAllPoints(stage)
     dragOverlay:SetFrameLevel(stage:GetFrameLevel() + 5)
-    dragOverlay:SetFrameStrata("FULLSCREEN")
     dragOverlay:EnableMouse(true)
     dragOverlay:EnableMouseWheel(true)
     dragOverlay:SetScript("OnMouseDown", function(self, button)
@@ -1028,14 +1023,12 @@ local function CreateWindow()
     ApplyCameraInput(mountScene)
 
     playerModel = CreateFrame("DressUpModel", nil, stage)
-    playerModel:SetFrameLevel(stage:GetFrameLevel() + 1)
     playerModel:SetPoint("TOPLEFT", stage, "TOPLEFT", 0, 0)
     playerModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOM", -4, 0)
     playerModel:SetKeepModelOnHide(true)
     ApplyPlayerModelInput(playerModel)
 
     companionModel = CreateFrame("PlayerModel", nil, stage)
-    companionModel:SetFrameLevel(stage:GetFrameLevel() + 2)
     companionModel:SetPoint("TOPLEFT", stage, "TOP", 4, 0)
     companionModel:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", 0, 0)
     companionModel:SetKeepModelOnHide(true)
@@ -1155,12 +1148,6 @@ local function CreateWindow()
         UpdateFreezeButton()
     end)
     local turnRight = MakeButton(controls, ns.locale.PHOTO_STUDIO_TURN_RIGHT, 155, function() RotatePhotoSubject(1) end)
-    petLayerButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_PET_FRONT, 190, function()
-        local settings = ns:GetModuleSettings("MountPetPhotoStudio")
-        settings.petInFront = settings.petInFront == false
-        if UpdatePetLayerControls then UpdatePetLayerControls() end
-    end)
-    petLayerButton:Hide()
     local function PositionButtonRow(buttons, y, gap)
         local totalWidth = 0
         for index, button in ipairs(buttons) do
@@ -1174,26 +1161,8 @@ local function CreateWindow()
             cursor = cursor + button:GetWidth() + gap
         end
     end
-    UpdatePetLayerControls = function()
-        local settings = ns:GetModuleSettings("MountPetPhotoStudio")
-        local petInFront = settings.petInFront ~= false
-        local companionInFront = settings.companionType ~= "pet" or petInFront
-        petLayerButton:SetText(petInFront and ns.locale.PHOTO_STUDIO_PET_FRONT or ns.locale.PHOTO_STUDIO_PET_BACK)
-        petLayerButton:SetShown(settings.companionType == "pet")
-        if playerModel and companionModel and stage then
-            local backLevel = stage:GetFrameLevel() + 1
-            local frontLevel = stage:GetFrameLevel() + 2
-            playerModel:SetFrameLevel(companionInFront and backLevel or frontLevel)
-            companionModel:SetFrameLevel(companionInFront and frontLevel or backLevel)
-            playerModel:SetFrameStrata(companionInFront and "DIALOG" or "FULLSCREEN")
-            companionModel:SetFrameStrata(companionInFront and "FULLSCREEN" or "DIALOG")
-        end
-        local buttons = { turnLeft, freezeButton, turnRight }
-        if petLayerButton:IsShown() then buttons[#buttons + 1] = petLayerButton end
-        PositionButtonRow(buttons, -20, 6)
-    end
     PositionButtonRow({ characterOnly, mounts, pets, achievements, clearAchievementButton, backgroundButton, screenshot, close }, 20, 6)
-    UpdatePetLayerControls()
+    PositionButtonRow({ turnLeft, freezeButton, turnRight }, -20, 6)
 
     local resize = CreateFrame("Button", nil, frame)
     resize:SetSize(18, 18)
