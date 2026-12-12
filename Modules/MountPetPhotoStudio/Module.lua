@@ -48,6 +48,7 @@ local controls
 local backgroundButton
 local backgroundPicker
 local freezeButton
+local clearAchievementButton
 local picker
 local pickerSearch
 local pickerRows = {}
@@ -582,6 +583,9 @@ local function RefreshScene()
     else
         achievementCard:Hide()
     end
+    if clearAchievementButton then
+        clearAchievementButton:SetShown(settings.showAchievement == true and settings.selectedAchievementID ~= nil)
+    end
     companionInfo:SetShown(settings.showCompanionInfo and settings.companionType ~= "none")
     local hasCompanion = (settings.companionType == "mount" and mount ~= nil)
         or (settings.companionType == "pet" and pet ~= nil)
@@ -760,7 +764,8 @@ local function ApplySceneDragInput()
         local divisor = GetPositionDragScale()
         if divisor <= 0 then return end
         local transform = GetModelTransform(self.dragKey)
-        transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor
+        local horizontalDirection = type(self.dragModel.SetYaw) == "function" and 1 or -1
+        transform.x = self.dragStartPosition[1] + (x - self.dragStartX) / divisor * horizontalDirection
         transform.y = self.dragStartPosition[2] + (y - self.dragStartY) / divisor
         transform.z = self.dragStartPosition[3]
         ApplyModelTransform(self.dragModel, self.dragKey)
@@ -1072,7 +1077,7 @@ local function CreateWindow()
     controls:SetFrameStrata("DIALOG")
     controls:SetFrameLevel(frame:GetFrameLevel() + 20)
     controls:SetClampedToScreen(true)
-    controls:SetSize(1090, CONTROL_BAR_HEIGHT)
+    controls:SetSize(1240, CONTROL_BAR_HEIGHT)
     controls:SetPoint("TOP", frame, "BOTTOM", 0, -CONTROL_BAR_GAP)
     local characterOnly = MakeButton(controls, ns.locale.PHOTO_STUDIO_MODE_NONE, 145, function()
         ns:GetModuleSettings("MountPetPhotoStudio").companionType = "none"
@@ -1081,6 +1086,11 @@ local function CreateWindow()
     local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 165, function() OpenPicker("mount") end)
     local pets = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_PET, 160, function() OpenPicker("pet") end)
     local achievements = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_ACHIEVEMENT, 175, function() OpenPicker("achievement") end)
+    clearAchievementButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_CLEAR_ACHIEVEMENT, 145, function()
+        ns:GetModuleSettings("MountPetPhotoStudio").showAchievement = false
+        RefreshScene()
+    end)
+    clearAchievementButton:Hide()
     backgroundButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_BACKGROUND_BUTTON, 140, ToggleBackgroundPicker)
     local screenshot = MakeButton(controls, ns.locale.PHOTO_STUDIO_SCREENSHOT, 155, function()
         controls:Hide()
@@ -1127,7 +1137,7 @@ local function CreateWindow()
             cursor = cursor + button:GetWidth() + gap
         end
     end
-    PositionButtonRow({ characterOnly, mounts, pets, achievements, backgroundButton, screenshot, close }, 20, 6)
+    PositionButtonRow({ characterOnly, mounts, pets, achievements, clearAchievementButton, backgroundButton, screenshot, close }, 20, 6)
     PositionButtonRow({ turnLeft, freezeButton, turnRight }, -20, 6)
 
     local resize = CreateFrame("Button", nil, frame)
@@ -1252,6 +1262,10 @@ function module:Enable()
                 settings.transforms[key][field] = value
             end
         end
+    end
+    local mountTransform = settings.transforms.mount
+    if math.abs(mountTransform.x) > 1 or math.abs(mountTransform.y) > 1 then
+        mountTransform.x, mountTransform.y = 0, 0
     end
     if type(settings.window) ~= "table" then settings.window = {} end
     for key, value in pairs(module.defaults.window) do

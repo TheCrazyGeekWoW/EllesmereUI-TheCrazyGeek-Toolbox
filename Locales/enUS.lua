@@ -89,6 +89,7 @@ ns.locale = {
     PHOTO_STUDIO_SELECT_MOUNT = "Choose mount",
     PHOTO_STUDIO_SELECT_PET = "Choose pet",
     PHOTO_STUDIO_SELECT_ACHIEVEMENT = "Choose achievement",
+    PHOTO_STUDIO_CLEAR_ACHIEVEMENT = "Hide achievement",
     PHOTO_STUDIO_ACHIEVEMENT_TAB = "Achievements",
     PHOTO_STUDIO_SCREENSHOT = "Take screenshot",
     PHOTO_STUDIO_TURN_LEFT = "Turn left",
