@@ -808,10 +808,42 @@ local function ApplySceneDragInput()
 end
 
 local function MakeButton(parent, text, width, onClick)
-    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(width, 26)
-    button:SetText(text)
+
+    local ellesmere = _G.EllesmereUI
+    if ellesmere and type(ellesmere.MakeStyledButton) == "function" and type(ellesmere.WB_COLOURS) == "table" then
+        local styled = Pack(pcall(ellesmere.MakeStyledButton, button, text, 11, ellesmere.WB_COLOURS, onClick))
+        local label = styled[4]
+        if styled[1] and label then
+            button.euiLabel = label
+            button.SetText = function(_, value)
+                label:SetText(type(ellesmere.L) == "function" and ellesmere.L(value) or value)
+            end
+            return button
+        end
+    end
+
+    local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    label:SetPoint("CENTER", button, "CENTER", 0, 0)
+    button.euiLabel = label
+    button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    button:SetBackdropColor(0.089, 0.080, 0.072, 0.6)
+    button:SetBackdropBorderColor(1, 1, 1, 0.3)
+    label:SetTextColor(1, 1, 1, 0.55)
+    button.SetText = function(_, value) label:SetText(value) end
+    button:SetScript("OnEnter", function(self)
+        self:SetBackdropColor(0.089, 0.080, 0.072, 0.65)
+        self:SetBackdropBorderColor(1, 1, 1, 0.45)
+        label:SetTextColor(1, 1, 1, 0.7)
+    end)
+    button:SetScript("OnLeave", function(self)
+        self:SetBackdropColor(0.089, 0.080, 0.072, 0.6)
+        self:SetBackdropBorderColor(1, 1, 1, 0.3)
+        label:SetTextColor(1, 1, 1, 0.55)
+    end)
     button:SetScript("OnClick", onClick)
+    button:SetText(text)
     return button
 end
 
@@ -901,7 +933,7 @@ local function CreatePicker()
             RenderPicker()
         end)
         tab:SetSize(180, 39)
-        ScaleFontString(tab:GetFontString(), 1.5)
+        ScaleFontString(tab.euiLabel or tab:GetFontString(), 1.5)
         if previous then tab:SetPoint("LEFT", previous, "RIGHT", 3, 0)
         else tab:SetPoint("TOPLEFT", picker, "TOPLEFT", 12, -12) end
         picker.tabs[spec.key] = tab
