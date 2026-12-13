@@ -26,6 +26,7 @@ local CANVAS_HEIGHT = 1080
 local WINDOW_ASPECT_RATIO = CANVAS_WIDTH / CANVAS_HEIGHT
 local WINDOW_MIN_WIDTH = 960
 local WINDOW_MAX_WIDTH = 1920
+local DEFAULT_PLAYER_ZOOM_SCALE = 2
 local CONTROL_BAR_HEIGHT = 82
 local CONTROL_BAR_GAP = 8
 
@@ -1321,7 +1322,7 @@ function module:Open()
     -- camera-space offsets can otherwise leave the model outside the canvas.
     local playerTransform = GetModelTransform("player")
     playerTransform.x, playerTransform.y, playerTransform.z = 0, 0, 0
-    if playerModel then playerModel.zoomScale = 1 end
+    if playerModel then playerModel.zoomScale = DEFAULT_PLAYER_ZOOM_SCALE end
     frame:Show()
     frame:SetPropagateKeyboardInput(true)
     -- Build the player model after the parent and stage are visible.
@@ -1331,7 +1332,7 @@ function module:Open()
             if playerModel and playerModel:IsShown() then
                 SafeCall(playerModel.SetUnit, playerModel, "player")
                 SafeCall(playerModel.SetCamera, playerModel, 1)
-                SafeCall(playerModel.SetCamDistanceScale, playerModel, 1)
+                SafeCall(playerModel.SetCamDistanceScale, playerModel, DEFAULT_PLAYER_ZOOM_SCALE)
                 SafeCall(playerModel.RefreshUnit, playerModel)
                 CaptureModelBaseTransform(playerModel)
                 ApplyModelTransform(playerModel, "player")
