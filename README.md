@@ -4,6 +4,10 @@ An independent World of Warcraft Retail addon by TheCrazyGeek. EllesmereUI integ
 
 Project page: [EllesmereUI TheCrazyGeek Toolbox on CurseForge](https://www.curseforge.com/wow/addons/ellesmereui-thecrazygeek-toolbox/preview). Feel free to stop by [my Twitch channel](https://www.twitch.tv/thecrazygeektv) and ask me any questions.
 
+## Stable release 1.0.0
+
+This is the first stable release of the Toolbox. It includes the five project modules: Health Pourcent, Advanced World Map, Warmode, Collection Tracker, and Photo Studio. The release includes the latest Photo Studio button contrast improvements and remains an independent addon with optional EllesmereUI integrations.
+
 ## Official roadmap
 
 The approved roadmap contains exactly these five modules:
