@@ -813,7 +813,15 @@ local function MakeButton(parent, text, width, onClick)
 
     local ellesmere = _G.EllesmereUI
     if ellesmere and type(ellesmere.MakeStyledButton) == "function" and type(ellesmere.WB_COLOURS) == "table" then
-        local styled = Pack(pcall(ellesmere.MakeStyledButton, button, text, 11, ellesmere.WB_COLOURS, onClick))
+        local buttonColours = {}
+        for index = 1, 24 do
+            buttonColours[index] = ellesmere.WB_COLOURS[index]
+        end
+        buttonColours[4], buttonColours[8] = 0.92, 0.97
+        buttonColours[12], buttonColours[16] = 0.55, 0.75
+        buttonColours[20], buttonColours[24] = 0.9, 1
+
+        local styled = Pack(pcall(ellesmere.MakeStyledButton, button, text, 11, buttonColours, onClick))
         local label = styled[4]
         if styled[1] and label then
             button.euiLabel = label
@@ -828,19 +836,19 @@ local function MakeButton(parent, text, width, onClick)
     label:SetPoint("CENTER", button, "CENTER", 0, 0)
     button.euiLabel = label
     button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    button:SetBackdropColor(0.089, 0.080, 0.072, 0.6)
-    button:SetBackdropBorderColor(1, 1, 1, 0.3)
-    label:SetTextColor(1, 1, 1, 0.55)
+    button:SetBackdropColor(0.089, 0.080, 0.072, 0.92)
+    button:SetBackdropBorderColor(1, 1, 1, 0.55)
+    label:SetTextColor(1, 1, 1, 0.9)
     button.SetText = function(_, value) label:SetText(value) end
     button:SetScript("OnEnter", function(self)
-        self:SetBackdropColor(0.089, 0.080, 0.072, 0.65)
-        self:SetBackdropBorderColor(1, 1, 1, 0.45)
-        label:SetTextColor(1, 1, 1, 0.7)
+        self:SetBackdropColor(0.089, 0.080, 0.072, 0.97)
+        self:SetBackdropBorderColor(1, 1, 1, 0.75)
+        label:SetTextColor(1, 1, 1, 1)
     end)
     button:SetScript("OnLeave", function(self)
-        self:SetBackdropColor(0.089, 0.080, 0.072, 0.6)
-        self:SetBackdropBorderColor(1, 1, 1, 0.3)
-        label:SetTextColor(1, 1, 1, 0.55)
+        self:SetBackdropColor(0.089, 0.080, 0.072, 0.92)
+        self:SetBackdropBorderColor(1, 1, 1, 0.55)
+        label:SetTextColor(1, 1, 1, 0.9)
     end)
     button:SetScript("OnClick", onClick)
     button:SetText(text)
