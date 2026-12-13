@@ -139,6 +139,24 @@ local function BuildMountEntries()
     return entries
 end
 
+local function GetCurrentlyRiddenMountEntry()
+    if type(IsMounted) ~= "function" or not IsMounted()
+        or not (C_MountJournal and C_MountJournal.GetMountIDs and C_MountJournal.GetMountInfoByID) then
+        return nil
+    end
+
+    local mountIDs = SafeCall(C_MountJournal.GetMountIDs)
+    if type(mountIDs) ~= "table" then return nil end
+    for _, mountID in ipairs(mountIDs) do
+        local info = Pack(pcall(C_MountJournal.GetMountInfoByID, mountID))
+        -- pcall adds one leading return value: info[5] is isActive and
+        -- info[12] is isCollected from GetMountInfoByID.
+        if info[1] and info[5] == true and info[12] == true then
+            return GetMountEntryByID(mountID)
+        end
+    end
+end
+
 local function GetPetEntryByID(petID)
     if not (C_PetJournal and C_PetJournal.GetPetInfoTableByPetID) then return nil end
     local info = SafeCall(C_PetJournal.GetPetInfoTableByPetID, petID)
@@ -1147,7 +1165,16 @@ local function CreateWindow()
         ns:GetModuleSettings("MountPetPhotoStudio").companionType = "none"
         RefreshScene()
     end)
-    local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 165, function() OpenPicker("mount") end)
+    local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 165, function()
+        local currentMount = GetCurrentlyRiddenMountEntry()
+        local settings = ns:GetModuleSettings("MountPetPhotoStudio")
+        if currentMount and (settings.companionType ~= "mount" or settings.selectedMountID ~= currentMount.id) then
+            pickerType = "mount"
+            SelectEntry(currentMount)
+        else
+            OpenPicker("mount")
+        end
+    end)
     local pets = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_PET, 160, function() OpenPicker("pet") end)
     local achievements = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_ACHIEVEMENT, 175, function() OpenPicker("achievement") end)
     clearAchievementButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_CLEAR_ACHIEVEMENT, 145, function()
