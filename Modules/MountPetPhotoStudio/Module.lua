@@ -157,6 +157,14 @@ local function GetCurrentlyRiddenMountEntry()
     end
 end
 
+local function UpdateCurrentMountButton()
+    local button = picker and picker.currentMountButton
+    if not button then return end
+    local currentMount = pickerType == "mount" and GetCurrentlyRiddenMountEntry() or nil
+    button:SetShown(currentMount ~= nil)
+    button.currentMountEntry = currentMount
+end
+
 local function GetPetEntryByID(petID)
     if not (C_PetJournal and C_PetJournal.GetPetInfoTableByPetID) then return nil end
     local info = SafeCall(C_PetJournal.GetPetInfoTableByPetID, petID)
@@ -709,6 +717,7 @@ local function OpenPicker(kind)
     picker.tabs.mount:SetText(ns.locale.PHOTO_STUDIO_MODE_MOUNT)
     picker.tabs.pet:SetText(ns.locale.PHOTO_STUDIO_MODE_PET)
     picker.tabs.achievement:SetText(ns.locale.PHOTO_STUDIO_ACHIEVEMENT_TAB)
+    UpdateCurrentMountButton()
     picker:SetFrameStrata("FULLSCREEN_DIALOG")
     picker:Show()
     RenderPicker()
@@ -955,6 +964,7 @@ local function CreatePicker()
         local tab = MakeButton(picker, spec.label, 180, function()
             pickerType = spec.key
             EnsureCollections(pickerType)
+            UpdateCurrentMountButton()
             pickerSearch:SetText("")
             RenderPicker()
         end)
@@ -967,7 +977,7 @@ local function CreatePicker()
     end
 
     pickerSearch = CreateFrame("EditBox", nil, picker, "InputBoxTemplate")
-    pickerSearch:SetSize(420, 36)
+    pickerSearch:SetSize(360, 36)
     ScaleFontString(pickerSearch, 1.5)
     pickerSearch:SetPoint("TOPLEFT", picker, "TOPLEFT", 21, -64)
     pickerSearch:SetAutoFocus(false)
@@ -978,12 +988,23 @@ local function CreatePicker()
         self:ClearFocus()
     end)
 
+    picker.currentMountButton = MakeButton(picker, ns.locale.PHOTO_STUDIO_CURRENT_MOUNT, 180, function()
+        local currentMount = GetCurrentlyRiddenMountEntry()
+        if currentMount then
+            pickerType = "mount"
+            SelectEntry(currentMount)
+        end
+    end)
+    picker.currentMountButton:SetSize(180, 36)
+    picker.currentMountButton:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -21, -64)
+    picker.currentMountButton:Hide()
+
     picker.resultText = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     ScaleFontString(picker.resultText, 1.5)
-    picker.resultText:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -21, -72)
+    picker.resultText:SetPoint("TOPRIGHT", picker, "TOPRIGHT", -21, -108)
 
     picker.scrollFrame = CreateFrame("ScrollFrame", nil, picker, "UIPanelScrollFrameTemplate")
-    picker.scrollFrame:SetPoint("TOPLEFT", picker, "TOPLEFT", 15, -111)
+    picker.scrollFrame:SetPoint("TOPLEFT", picker, "TOPLEFT", 15, -137)
     picker.scrollFrame:SetPoint("BOTTOMRIGHT", picker, "BOTTOMRIGHT", -45, 18)
     picker.scrollFrame:SetScript("OnVerticalScroll", function(_, offset) UpdatePickerRows(offset) end)
     picker.scrollChild = CreateFrame("Frame", nil, picker.scrollFrame)
@@ -1165,16 +1186,7 @@ local function CreateWindow()
         ns:GetModuleSettings("MountPetPhotoStudio").companionType = "none"
         RefreshScene()
     end)
-    local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 165, function()
-        local currentMount = GetCurrentlyRiddenMountEntry()
-        local settings = ns:GetModuleSettings("MountPetPhotoStudio")
-        if currentMount and (settings.companionType ~= "mount" or settings.selectedMountID ~= currentMount.id) then
-            pickerType = "mount"
-            SelectEntry(currentMount)
-        else
-            OpenPicker("mount")
-        end
-    end)
+    local mounts = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_MOUNT, 165, function() OpenPicker("mount") end)
     local pets = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_PET, 160, function() OpenPicker("pet") end)
     local achievements = MakeButton(controls, ns.locale.PHOTO_STUDIO_SELECT_ACHIEVEMENT, 175, function() OpenPicker("achievement") end)
     clearAchievementButton = MakeButton(controls, ns.locale.PHOTO_STUDIO_CLEAR_ACHIEVEMENT, 145, function()
@@ -1388,10 +1400,16 @@ function module:Enable()
     mountEntries, petEntries, achievementEntries = nil, nil, nil
     if not module.events then module.events = CreateFrame("Frame") end
     module.events:UnregisterAllEvents()
-    for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "NEW_MOUNT_ADDED", "PET_JOURNAL_LIST_UPDATE", "ACHIEVEMENT_EARNED" }) do
+    for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_MOUNT_DISPLAY_CHANGED", "NEW_MOUNT_ADDED", "PET_JOURNAL_LIST_UPDATE", "ACHIEVEMENT_EARNED" }) do
         pcall(module.events.RegisterEvent, module.events, event)
     end
     module.events:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_MOUNT_DISPLAY_CHANGED" then
+            if picker and picker:IsShown() and pickerType == "mount" then
+                UpdateCurrentMountButton()
+            end
+            return
+        end
         if event == "PLAYER_ENTERING_WORLD" then
             mountEntries, petEntries, achievementEntries = nil, nil, nil
         elseif event == "NEW_MOUNT_ADDED" then

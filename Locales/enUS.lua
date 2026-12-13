@@ -87,6 +87,7 @@ ns.locale = {
     PHOTO_STUDIO_SHOW_INFO = "Show companion information",
     PHOTO_STUDIO_SHOW_ACHIEVEMENTS = "Show selected achievement",
     PHOTO_STUDIO_SELECT_MOUNT = "Choose mount",
+    PHOTO_STUDIO_CURRENT_MOUNT = "Current mount",
     PHOTO_STUDIO_SELECT_PET = "Choose pet",
     PHOTO_STUDIO_SELECT_ACHIEVEMENT = "Choose achievement",
     PHOTO_STUDIO_CLEAR_ACHIEVEMENT = "Hide achievement",
