@@ -13,6 +13,10 @@ local ELEMENTS = {
         key = "EUTGT_CollectionTracker",
         label = ns.locale.MODULE_COLLECTION_TRACKER,
     },
+    EquipmentReminder = {
+        key = "EUTGT_EquipmentReminder",
+        label = ns.locale.MODULE_EQUIPMENT_REMINDER,
+    },
 }
 
 local function ApplyModulePosition(moduleName)
@@ -44,7 +48,8 @@ function ns.RefreshToolboxUnlockElement(moduleName)
         key = definition.key,
         label = definition.label,
         group = "TheCrazyGeek Toolbox",
-        order = moduleName == "HealthPourcent" and 1 or (moduleName == "WarModeStatus" and 2 or 3),
+        order = moduleName == "HealthPourcent" and 1
+            or (moduleName == "WarModeStatus" and 2 or (moduleName == "CollectionTracker" and 3 or 4)),
         getFrame = function() return module:GetFrame() end,
         getSize = function()
             local frame = module:GetFrame()
@@ -100,6 +105,7 @@ local function RegisterAllElements()
     ns.RefreshToolboxUnlockElement("HealthPourcent")
     ns.RefreshToolboxUnlockElement("WarModeStatus")
     ns.RefreshToolboxUnlockElement("CollectionTracker")
+    ns.RefreshToolboxUnlockElement("EquipmentReminder")
 end
 
 local registrationFrame = CreateFrame("Frame")

@@ -6,19 +6,18 @@ Project page: [EllesmereUI TheCrazyGeek Toolbox on CurseForge](https://www.curse
 
 ## Stable release 1.0.0
 
-This is the first stable release of the Toolbox. It includes the five project modules: Health Pourcent, Advanced World Map, Warmode, Collection Tracker, and Photo Studio. The release includes the latest Photo Studio button contrast improvements and remains an independent addon with optional EllesmereUI integrations.
+This is the stable release of the five established Toolbox modules: Health Pourcent, Advanced World Map, Warmode, Collection Tracker, and Photo Studio. The `beta/equipment-reminder` branch adds a separate beta feature and does not change the Stable release on `main`.
 
 ## Official roadmap
 
-The approved roadmap contains exactly these five modules:
+The approved roadmap now contains these six modules:
 
 1. **Health Pourcent** — initial priority.
 2. **Advanced World Map** — adaptation of ElvUI's corresponding feature for EllesmereUI.
 3. **War Mode Status** — display and interaction with War Mode state.
 4. **Collection Tracker** — counters for collected mounts, pets, and toys.
 5. **Photo Studio** — a character photo studio with a mount or pet, or without a companion, with optional information and achievement displays.
-
-No other modules are part of the roadmap.
+6. **Equipment Reminder** — beta alerts for temporarily equipped utility equipment, contextual raid requirements, group equipment checks, and user-added equipment.
 
 ## Module status
 
@@ -29,6 +28,21 @@ No other modules are part of the roadmap.
 | War Mode Status | Implemented, pending in-game validation | Yes |
 | Collection Tracker | Implemented, pending in-game validation | Yes |
 | Photo Studio | Implemented, pending in-game validation | No |
+| Equipment Reminder | Beta implementation; pending in-game validation | No |
+
+Equipment Reminder is a beta feature. Any CurseForge release containing it must use the **Beta** release type. No CurseForge release has been published for this beta branch.
+
+### Equipment Reminder (Beta)
+
+Enable it from the Toolbox settings or with `/eutgt on EquipmentReminder`. Its alert window is hidden when there is nothing to report. It scans character equipment slots only; items in bags and profession equipment slots do not create alerts. Fishing poles are detected from the equipped weapon's item class and subclass rather than localized item names. The supplied preliminary catalog is bundled as Lua data; its entries remain beta candidates and have not all been confirmed in game.
+
+The settings page independently enables the 13 equipment categories, changes an individual catalog item's behavior by ItemID, adds or removes custom equippable ItemIDs, and adjusts icon size, spacing, layout, transparency, tooltip visibility, and glow color. The window can be moved with **Shift and drag** or EllesmereUI Unlock Mode. Its position and preferences are saved in `EUTGTDB.modules.EquipmentReminder`.
+
+Contextual missing-item alerts currently cover Reshii Wraps in Manaforge Omega, Ashjra'kamas during the configured Carapace of N'Zoth and N'Zoth encounters, and Onyxia Scale Cloak during Nefarian. These legacy associations and the item effects in the bundled candidate catalog need in-game confirmation; catalog raid entries without a verified context rule are not treated as mandatory requirements. Group equipment is inspected in a throttled out-of-combat queue when the group enters the relevant raid. Cached results are used when a boss encounter begins, since inspection is restricted during combat. The tooltip reports equipped, confirmed missing, and unknown separately; an unknown inspection is never counted as a confirmed missing player. Use **Refresh group inspection** after another player's equipment may have changed, since the game does not provide this addon a reliable equipment-change event for other players. Group inspection and manual group announcements are unavailable during combat. Click a required-item icon to equip it from the bags while out of combat. Use `/eutgt equipment announce` to manually announce confirmed missing players. Automatic announcements and Instance Chat, Raid Chat, and Raid Warning destinations have independent options; raid-warning messages require leader or assistant permission. Blizzard chat lockdown suppresses addon announcements.
+
+Custom items are validated against the Retail item API and added after their item data finishes loading. Names, links, and icons come from the game client. The module uses Blizzard APIs directly and remains functional without EllesmereUI; the optional EllesmereUI settings and Unlock Mode integrations do not change EllesmereUI files.
+
+This beta has not been validated in game. In particular, test item metadata/cache behavior, inventory alerts, click-to-equip out of combat, the exact raid contexts, inspect reachability and refresh behavior, channel permissions, and chat lockdown before considering a release.
 
 ### Health Pourcent
 

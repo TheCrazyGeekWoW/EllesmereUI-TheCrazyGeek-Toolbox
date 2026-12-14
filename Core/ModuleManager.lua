@@ -97,6 +97,13 @@ function ns:HandleSlashCommand(input)
         else
             self:Print(string.format(self.locale.MODULE_UNKNOWN, "MountPetPhotoStudio"))
         end
+    elseif command == "equipment" and moduleName == "announce" then
+        local equipmentReminder = self.modules.EquipmentReminder
+        if equipmentReminder and equipmentReminder.AnnounceNow then
+            equipmentReminder:AnnounceNow()
+        else
+            self:Print(string.format(self.locale.MODULE_UNKNOWN, "EquipmentReminder"))
+        end
     elseif (command == "on" or command == "off") and moduleName ~= "" then
         local module = self.modules[moduleName]
         if module then

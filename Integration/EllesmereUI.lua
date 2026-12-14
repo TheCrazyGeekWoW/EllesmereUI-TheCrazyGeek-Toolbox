@@ -182,10 +182,202 @@ local function BuildGeneral(_, parent, yOffset)
     local y = yOffset
     local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_MODULES, y)
     y = y - height
-    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio" }) do
+    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio", "EquipmentReminder" }) do
         y = AddModuleToggle(parent, moduleName, y)
     end
     return math.abs(y)
+end
+
+local function BuildEquipmentReminder(_, parent, yOffset)
+    local W = GetWidgets()
+    local reminder = ns.modules.EquipmentReminder
+    local settings = function() return ns:GetModuleSettings("EquipmentReminder") end
+    local y = yOffset
+    local betaNotice = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    betaNotice:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
+    betaNotice:SetText("|cffffcc55" .. ns.locale.ER_BETA_NOTICE .. "|r")
+    y = y - 26
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
+    y = y - height
+    _, height = W:Toggle(parent, reminder.title, y,
+        function() return settings().enabled end,
+        function(value) ns:SetModuleEnabled("EquipmentReminder", value) end)
+    y = y - height
+
+    _, height = W:SectionHeader(parent, ns.locale.ER_SETTINGS_CATEGORIES, y)
+    y = y - height
+    for _, category in ipairs(reminder:GetCategoryOrder()) do
+        local key = category
+        _, height = W:Toggle(parent, reminder:GetCategoryLabel(key), y,
+            function() return settings().enabledCategories[key] ~= false end,
+            function(value) reminder:SetCategoryEnabled(key, value) end)
+        y = y - height
+    end
+
+    _, height = W:SectionHeader(parent, ns.locale.ER_DISPLAY_SETTINGS, y)
+    y = y - height
+    _, height = W:Slider(parent, ns.locale.ER_ICON_SIZE, y, 24, 96, 1,
+        function() return settings().iconSize or reminder.defaults.iconSize end,
+        function(value) settings().iconSize = value; reminder.Refresh() end)
+    y = y - height
+    _, height = W:Slider(parent, ns.locale.ER_ICON_SPACING, y, 0, 24, 1,
+        function() return settings().iconSpacing or reminder.defaults.iconSpacing end,
+        function(value) settings().iconSpacing = value; reminder.Refresh() end)
+    y = y - height
+    local orientationValues = {
+        horizontal = ns.locale.ER_ORIENTATION_HORIZONTAL,
+        vertical = ns.locale.ER_ORIENTATION_VERTICAL,
+    }
+    _, height = W:Dropdown(parent, ns.locale.ER_ORIENTATION, y, orientationValues,
+        function() return settings().orientation or "horizontal" end,
+        function(value) settings().orientation = value; reminder.Refresh() end)
+    y = y - height
+    _, height = W:Slider(parent, ns.locale.ER_TRANSPARENCY, y, 0.1, 1, 0.05,
+        function() return settings().alpha or 1 end,
+        function(value) settings().alpha = value; reminder.Refresh() end)
+    y = y - height
+    _, height = W:Toggle(parent, ns.locale.ER_SHOW_TOOLTIPS, y,
+        function() return settings().showTooltips ~= false end,
+        function(value) settings().showTooltips = value end)
+    y = y - height
+    local glowModes = { class = ns.locale.ER_GLOW_CLASS, custom = ns.locale.ER_GLOW_CUSTOM }
+    local setGlowPickerShown
+    _, height = W:Dropdown(parent, ns.locale.ER_GLOW_COLOR, y, glowModes,
+        function() return settings().glowColorMode or "class" end,
+        function(value)
+            settings().glowColorMode = value
+            if setGlowPickerShown then setGlowPickerShown(value == "custom") end
+            reminder.Refresh()
+        end)
+    y = y - height
+    local glowPickerHeight
+    glowPickerHeight, setGlowPickerShown = AddColorPicker(parent, ns.locale.ER_GLOW_CUSTOM, y,
+        function() return settings().glowColor or reminder.defaults.glowColor end,
+        function(color) settings().glowColor = color; reminder.Refresh() end)
+    setGlowPickerShown(settings().glowColorMode == "custom")
+    y = y - glowPickerHeight
+
+    _, height = W:SectionHeader(parent, ns.locale.ER_GROUP_SETTINGS, y)
+    y = y - height
+    for _, option in ipairs({
+        { "groupCheck", ns.locale.ER_GROUP_CHECK },
+        { "automaticAnnouncements", ns.locale.ER_AUTO_ANNOUNCE },
+        { "announceInstance", ns.locale.ER_ANNOUNCE_INSTANCE },
+        { "announceRaid", ns.locale.ER_ANNOUNCE_RAID },
+        { "announceRaidWarning", ns.locale.ER_ANNOUNCE_WARNING },
+    }) do
+        local settingKey, label = option[1], option[2]
+        _, height = W:Toggle(parent, label, y,
+            function() return settings()[settingKey] == true end,
+            function(value)
+                settings()[settingKey] = value
+                if settingKey == "groupCheck" then reminder:RefreshGroupCheck() else reminder.Refresh() end
+            end)
+        y = y - height
+    end
+
+    local messageLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    messageLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 5)
+    messageLabel:SetText(ns.locale.ER_ANNOUNCEMENT_MESSAGE)
+    local messageInput = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    messageInput:SetSize(430, 28)
+    messageInput:SetPoint("TOPLEFT", messageLabel, "BOTTOMLEFT", 0, -6)
+    messageInput:SetAutoFocus(false)
+    messageInput:SetTextInsets(6, 6, 0, 0)
+    messageInput:SetText(settings().announcementMessage or reminder.defaults.announcementMessage)
+    messageInput:SetScript("OnEnterPressed", function(self) settings().announcementMessage = self:GetText(); self:ClearFocus() end)
+    messageInput:SetScript("OnEditFocusLost", function(self) settings().announcementMessage = self:GetText() end)
+    local messageHint = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    messageHint:SetPoint("TOPLEFT", messageInput, "BOTTOMLEFT", 0, -5)
+    messageHint:SetText(ns.locale.ER_ANNOUNCEMENT_HINT)
+    local announceButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    announceButton:SetSize(230, 26)
+    announceButton:SetPoint("TOPLEFT", messageHint, "BOTTOMLEFT", 0, -8)
+    announceButton:SetText(ns.locale.ER_ANNOUNCE_NOW)
+    announceButton:SetScript("OnClick", function() reminder:AnnounceNow() end)
+    local refreshButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    refreshButton:SetSize(230, 26)
+    refreshButton:SetPoint("TOPLEFT", announceButton, "BOTTOMLEFT", 0, -6)
+    refreshButton:SetText(ns.locale.ER_REFRESH_GROUP)
+    refreshButton:SetScript("OnClick", function() reminder:RefreshGroupCheck() end)
+    y = y - 146
+
+    _, height = W:SectionHeader(parent, ns.locale.ER_CUSTOM_ITEMS, y)
+    y = y - height
+    local customInput = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    customInput:SetSize(110, 28)
+    customInput:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
+    customInput:SetNumeric(true)
+    customInput:SetMaxLetters(7)
+    customInput:SetAutoFocus(false)
+    customInput:SetTextInsets(6, 6, 0, 0)
+    local customButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    customButton:SetSize(160, 26)
+    customButton:SetPoint("LEFT", customInput, "RIGHT", 12, 0)
+    customButton:SetText(ns.locale.ER_ADD_CUSTOM_ITEM)
+    customButton:SetScript("OnClick", function()
+        local ok, err = reminder:AddCustomItem(customInput:GetText())
+        ns:Print(ok and string.format(ns.locale.ER_CUSTOM_ITEM_ADDED, tonumber(customInput:GetText()) or 0) or err)
+    end)
+    local customHint = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    customHint:SetPoint("TOPLEFT", customInput, "BOTTOMLEFT", 0, -6)
+    customHint:SetText(ns.locale.ER_CUSTOM_ITEM_HINT)
+    y = y - 62
+
+    local customIDs = {}
+    for rawID in pairs(settings().customItems) do customIDs[#customIDs + 1] = tonumber(rawID) end
+    table.sort(customIDs)
+    for _, itemID in ipairs(customIDs) do
+        local row = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 5)
+        local itemName = C_Item.GetItemInfo(itemID) or ("Item " .. itemID)
+        row:SetText(itemName .. " (" .. itemID .. ")")
+        local removeButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        removeButton:SetSize(95, 24)
+        removeButton:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -32, y - 1)
+        removeButton:SetText(ns.locale.ER_REMOVE_CUSTOM_ITEM)
+        removeButton:SetScript("OnClick", function()
+            reminder:RemoveCustomItem(itemID)
+            row:Hide()
+            removeButton:Hide()
+            ns:Print(string.format(ns.locale.ER_CUSTOM_ITEM_REMOVED, itemID))
+        end)
+        y = y - 30
+    end
+
+    _, height = W:SectionHeader(parent, ns.locale.ER_ITEM_OVERRIDES, y)
+    y = y - height
+    local overrideInput = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    overrideInput:SetSize(110, 28)
+    overrideInput:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
+    overrideInput:SetNumeric(true)
+    overrideInput:SetMaxLetters(7)
+    overrideInput:SetAutoFocus(false)
+    overrideInput:SetTextInsets(6, 6, 0, 0)
+    local overrideValues = { default = ns.locale.ER_ITEM_DEFAULT, enabled = ns.locale.ER_ITEM_ENABLED, disabled = ns.locale.ER_ITEM_DISABLED }
+    local overrideChoice = "default"
+    local overrideLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    overrideLabel:SetPoint("LEFT", overrideInput, "RIGHT", 16, 0)
+    overrideLabel:SetText(ns.locale.ER_OVERRIDE_HELP)
+    local applyOverride = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    applyOverride:SetSize(110, 24)
+    applyOverride:SetPoint("TOPLEFT", overrideInput, "BOTTOMLEFT", 0, -8)
+    applyOverride:SetText(ns.locale.ER_APPLY_OVERRIDE)
+    applyOverride:SetScript("OnClick", function()
+        local itemID = tonumber(overrideInput:GetText())
+        if not itemID or not (ns.EquipmentReminderCatalog[itemID] or settings().customItems[tostring(itemID)]) then
+            ns:Print(ns.locale.ER_INVALID_OVERRIDE)
+            return
+        end
+        local enabled
+        if overrideChoice ~= "default" then enabled = overrideChoice == "enabled" end
+        reminder:SetItemEnabled(itemID, enabled)
+    end)
+    local _, overrideHeight = W:Dropdown(parent, ns.locale.ER_ITEM_OVERRIDE, y, overrideValues,
+        function() return overrideChoice end,
+        function(value) overrideChoice = value end)
+    y = y - math.max(overrideHeight, 48)
+    return math.abs(y - 30)
 end
 
 local function BuildHealthPourcent(_, parent, yOffset)
@@ -664,6 +856,13 @@ local function RegisterToolboxPlugin()
             description = headerDescription,
             pages = { ns.modules.MountPetPhotoStudio.title },
             buildPage = BuildPhotoStudio,
+        },
+        {
+            key = "EquipmentReminder",
+            title = ns.modules.EquipmentReminder.title,
+            description = headerDescription,
+            pages = { ns.modules.EquipmentReminder.title },
+            buildPage = BuildEquipmentReminder,
         },
     },
     })
