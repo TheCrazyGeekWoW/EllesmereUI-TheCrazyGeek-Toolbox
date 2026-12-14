@@ -177,6 +177,46 @@ local function AddModuleToggle(parent, moduleName, y)
     return y - height
 end
 
+local socialLinks = {
+    { "Twitch", "https://www.twitch.tv/thecrazygeektv" },
+    { "YouTube", "https://www.youtube.com/@TheCrazyGeek" },
+    { "X (Twitter)", "https://x.com/TheCrazyGeekWoW" },
+    { "Instagram", "https://www.instagram.com/thecrazygeektv/" },
+    { "TikTok", "https://www.tiktok.com/@thecrazygeektv" },
+    { "Snapchat", "https://www.snapchat.com/@thecrazygeektv" },
+}
+
+local function AddSocialLink(parent, y, name, url)
+    local label = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 7)
+    label:SetText(name)
+
+    local field = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    field:SetAutoFocus(false)
+    field:SetHeight(26)
+    field:SetPoint("TOPLEFT", parent, "TOPLEFT", 120, y)
+    field:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -32, y)
+    field:SetText(url)
+    field:SetCursorPosition(0)
+    field:SetScript("OnMouseUp", function(self)
+        self:SetFocus()
+        self:HighlightText()
+    end)
+    field:SetScript("OnTextChanged", function(self, userInput)
+        if userInput then
+            self:SetText(url)
+            self:HighlightText()
+        end
+    end)
+    field:SetScript("OnEscapePressed", field.ClearFocus)
+    field:SetScript("OnEnterPressed", field.ClearFocus)
+    field:SetScript("OnEditFocusLost", function(self)
+        self:HighlightText(0, 0)
+        self:SetCursorPosition(0)
+    end)
+    return y - 34
+end
+
 local function BuildGeneral(_, parent, yOffset)
     local W = GetWidgets()
     local y = yOffset
@@ -184,6 +224,16 @@ local function BuildGeneral(_, parent, yOffset)
     y = y - height
     for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio", "EquipmentReminder" }) do
         y = AddModuleToggle(parent, moduleName, y)
+    end
+
+    _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_CREDITS, y)
+    y = y - height
+    local hint = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
+    hint:SetText(ns.locale.TOOLBOX_COPY_LINK:format(IsMacClient() and "Cmd+C" or "Ctrl+C"))
+    y = y - 26
+    for _, link in ipairs(socialLinks) do
+        y = AddSocialLink(parent, y, link[1], link[2])
     end
     return math.abs(y)
 end

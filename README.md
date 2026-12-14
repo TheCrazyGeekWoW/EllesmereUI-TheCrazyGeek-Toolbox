@@ -2,7 +2,14 @@
 
 An independent World of Warcraft Retail addon by TheCrazyGeek. EllesmereUI integration is optional: the core and modules do not depend on EllesmereUI, and no original EllesmereUI files are modified.
 
-Project page: [EllesmereUI TheCrazyGeek Toolbox on CurseForge](https://www.curseforge.com/wow/addons/ellesmereui-thecrazygeek-toolbox/preview). Feel free to stop by [my Twitch channel](https://www.twitch.tv/thecrazygeektv) and ask me any questions.
+[View the Toolbox on CurseForge](https://www.curseforge.com/wow/addons/ellesmereui-thecrazygeek-toolbox/preview)
+
+## Follow TheCrazyGeek
+
+- **[Twitch](https://www.twitch.tv/thecrazygeektv)** — Join me live and ask questions about the Toolbox.
+- **[YouTube](https://www.youtube.com/@TheCrazyGeek)** — Watch my World of Warcraft videos.
+
+[X (Twitter)](https://x.com/TheCrazyGeekWoW) · [Instagram](https://www.instagram.com/thecrazygeektv/) · [TikTok](https://www.tiktok.com/@thecrazygeektv) · [Snapchat](https://www.snapchat.com/@thecrazygeektv)
 
 ## Stable release 1.0.0
 
