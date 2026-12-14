@@ -30,11 +30,13 @@ local module = {
         },
         itemEnabled = {},
         customItems = {},
+        equipmentSetByCharacter = {},
     },
 }
 
 local frame
 local iconButtons = {}
+local restoreSetButton
 local eventFrame
 local pendingInspects = {}
 local inspectStates = {}
@@ -154,6 +156,70 @@ local function GetGlowColor()
     end
     local color = settings.glowColor or {}
     return color.r or 0.25, color.g or 0.82, color.b or 1
+end
+
+local function GetCharacterEquipmentSetMap()
+    local settings = Settings()
+    if type(settings.equipmentSetByCharacter) ~= "table" then
+        settings.equipmentSetByCharacter = {}
+    end
+    local characterKey = UnitGUID("player") or UnitName("player") or "player"
+    return settings.equipmentSetByCharacter, characterKey
+end
+
+local function ReadEquipmentSet(setID)
+    if not (C_EquipmentSet and C_EquipmentSet.GetEquipmentSetInfo and setID) then return nil end
+    local ok, name, icon, _, isEquipped = pcall(C_EquipmentSet.GetEquipmentSetInfo, setID)
+    if not ok or not name then return nil end
+    return { id = setID, name = name, icon = icon, isEquipped = isEquipped == true }
+end
+
+local function GetRememberedEquipmentSet(preferSpecialization)
+    if not (C_EquipmentSet and C_EquipmentSet.CanUseEquipmentSets
+        and C_EquipmentSet.GetEquipmentSetIDs and C_EquipmentSet.GetEquipmentSetInfo) then
+        return nil
+    end
+    local canUseOK, canUse = pcall(C_EquipmentSet.CanUseEquipmentSets)
+    if not canUseOK or not canUse then return nil end
+
+    local map, characterKey = GetCharacterEquipmentSetMap()
+    local function AssignedSet()
+        if not (GetSpecialization and C_EquipmentSet.GetEquipmentSetForSpec) then return nil end
+        local specIndex = GetSpecialization()
+        if not specIndex then return nil end
+        local ok, setID = pcall(C_EquipmentSet.GetEquipmentSetForSpec, specIndex)
+        if ok and setID and setID > 0 then return ReadEquipmentSet(setID) end
+    end
+
+    if preferSpecialization then
+        local assigned = AssignedSet()
+        if assigned then
+            map[characterKey] = assigned.id
+            return assigned
+        end
+    end
+
+    local idsOK, setIDs = pcall(C_EquipmentSet.GetEquipmentSetIDs)
+    if idsOK and type(setIDs) == "table" then
+        for _, setID in ipairs(setIDs) do
+            local setInfo = ReadEquipmentSet(setID)
+            if setInfo and setInfo.isEquipped then
+                map[characterKey] = setID
+                return setInfo
+            end
+        end
+    end
+
+    local rememberedID = map[characterKey]
+    local remembered = rememberedID and ReadEquipmentSet(rememberedID)
+    if remembered then return remembered end
+    map[characterKey] = nil
+
+    local assigned = AssignedSet()
+    if assigned then
+        map[characterKey] = assigned.id
+        return assigned
+    end
 end
 
 local function SavePosition()
@@ -371,20 +437,71 @@ local function CreateIcon(index)
     return button
 end
 
+local function CreateRestoreSetButton()
+    local button = CreateFrame("Button", nil, frame, "BackdropTemplate")
+    button:SetSize(40, 40)
+    button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    button:SetBackdropColor(0.02, 0.025, 0.04, 0.95)
+    button:SetBackdropBorderColor(0.25, 0.75, 0.35, 1)
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetPoint("TOPLEFT", 2, -2)
+    button.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+    button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    button:RegisterForClicks("LeftButtonUp")
+    button:SetScript("OnEnter", function(self)
+        if Settings().showTooltips == false or not self.setName then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(string.format(ns.locale.ER_RESTORE_SET_TITLE, self.setName))
+        GameTooltip:AddLine(ns.locale.ER_RESTORE_SET_CLICK_HINT, 0.8, 0.85, 0.9, true)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", GameTooltip_Hide)
+    button:SetScript("OnClick", function(self, mouseButton)
+        if mouseButton ~= "LeftButton" or IsShiftKeyDown() then return end
+        if InCombatLockdown() then
+            ns:Print(ns.locale.ER_RESTORE_SET_COMBAT)
+            return
+        end
+        local canUseOK, canUse = false, false
+        if C_EquipmentSet and C_EquipmentSet.UseEquipmentSet and C_EquipmentSet.CanUseEquipmentSets then
+            canUseOK, canUse = pcall(C_EquipmentSet.CanUseEquipmentSets)
+        end
+        if not canUseOK or not canUse then
+            ns:Print(ns.locale.ER_RESTORE_SET_FAILED)
+            return
+        end
+        local ok, equipped = pcall(C_EquipmentSet.UseEquipmentSet, self.setID)
+        if not ok or not equipped then
+            ns:Print(ns.locale.ER_RESTORE_SET_FAILED)
+            return
+        end
+        C_Timer.After(0.5, module.Refresh)
+    end)
+    restoreSetButton = button
+    return button
+end
+
 local function ApplyLayout(alerts)
     if not frame then return end
     local settings = Settings()
     local ordered = {}
     for itemID, alert in pairs(alerts) do ordered[#ordered + 1] = { itemID = itemID, alert = alert } end
     table.sort(ordered, function(a, b) return a.itemID < b.itemID end)
+    local equipmentSet = GetRememberedEquipmentSet(false)
+    local hasRestoreButton = equipmentSet ~= nil
     frame:Hide()
-    if settings.enabled == false or #ordered == 0 then return end
+    if settings.enabled == false or #ordered == 0 then
+        if restoreSetButton then restoreSetButton:Hide() end
+        return
+    end
 
     local size = math.max(24, math.min(96, tonumber(settings.iconSize) or 40))
     local spacing = math.max(0, math.min(24, tonumber(settings.iconSpacing) or 6))
     frame:SetAlpha(math.max(0.1, math.min(1, tonumber(settings.alpha) or 1)))
-    frame:SetSize(settings.orientation == "vertical" and size or (#ordered * size + (#ordered - 1) * spacing),
-        settings.orientation == "vertical" and (#ordered * size + (#ordered - 1) * spacing) or size)
+    local totalIcons = #ordered + (hasRestoreButton and 1 or 0)
+    local totalLength = totalIcons * size + math.max(0, totalIcons - 1) * spacing
+    frame:SetSize(settings.orientation == "vertical" and size or totalLength,
+        settings.orientation == "vertical" and totalLength or size)
 
     local glowR, glowG, glowB = GetGlowColor()
     for index, entry in ipairs(ordered) do
@@ -402,6 +519,22 @@ local function ApplyLayout(alerts)
         button:Show()
     end
     for index = #ordered + 1, #iconButtons do iconButtons[index]:Hide() end
+    if hasRestoreButton then
+        local button = restoreSetButton or CreateRestoreSetButton()
+        local index = #ordered + 1
+        button:ClearAllPoints()
+        if settings.orientation == "vertical" then
+            button:SetPoint("TOP", frame, "TOP", 0, -((index - 1) * (size + spacing)))
+        else
+            button:SetPoint("LEFT", frame, "LEFT", (index - 1) * (size + spacing), 0)
+        end
+        button:SetSize(size, size)
+        button.icon:SetTexture(equipmentSet.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        button.setID, button.setName = equipmentSet.id, equipmentSet.name
+        button:Show()
+    elseif restoreSetButton then
+        restoreSetButton:Hide()
+    end
     frame:Show()
 end
 
@@ -663,7 +796,8 @@ function module:Enable()
     if not eventFrame then eventFrame = CreateFrame("Frame") end
     eventFrame:UnregisterAllEvents()
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_REGEN_ENABLED",
-        "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE", "ENCOUNTER_START", "ENCOUNTER_END", "GET_ITEM_INFO_RECEIVED" }) do
+        "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE", "ENCOUNTER_START", "ENCOUNTER_END", "GET_ITEM_INFO_RECEIVED",
+        "EQUIPMENT_SETS_CHANGED", "EQUIPMENT_SWAP_FINISHED" }) do
         eventFrame:RegisterEvent(event)
     end
     eventFrame:SetScript("OnEvent", function(_, event, ...)
@@ -688,6 +822,7 @@ function module:Enable()
             if endedEncounter == currentEncounterID then currentEncounterID = nil end
         end
         C_Timer.After(event == "PLAYER_EQUIPMENT_CHANGED" and 0.1 or 1, function()
+            GetRememberedEquipmentSet(event == "PLAYER_SPECIALIZATION_CHANGED")
             module.Refresh()
                 if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" or event == "ZONE_CHANGED_NEW_AREA"
                 or event == "GROUP_ROSTER_UPDATE" or event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then
