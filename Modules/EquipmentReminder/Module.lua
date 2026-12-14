@@ -34,6 +34,7 @@ local module = {
 
 local frame
 local iconButtons = {}
+local groupActionButtons = {}
 local restoreSetButton
 local eventFrame
 local pendingInspects = {}
@@ -420,6 +421,40 @@ local function CreateIcon(index)
     return button
 end
 
+local function CreateGroupActionButton(itemID, action)
+    local button = CreateFrame("Button", nil, frame, "BackdropTemplate")
+    button:SetSize(24, 24)
+    button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    button:SetBackdropColor(0.02, 0.025, 0.04, 0.95)
+    button:SetBackdropBorderColor(0.38, 0.42, 0.55, 1)
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetPoint("TOPLEFT", 2, -2)
+    button.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+    button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    button.icon:SetTexture(action == "refresh"
+        and "Interface\\Buttons\\UI-RefreshButton"
+        or "Interface\\FriendsFrame\\UI-Toast-ChatInviteIcon")
+    button:RegisterForClicks("LeftButtonUp")
+    button:SetScript("OnEnter", function(self)
+        if Settings().showTooltips == false then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(action == "refresh" and ns.locale.ER_REFRESH_ITEM_GROUP or ns.locale.ER_ANNOUNCE_ITEM_GROUP)
+        GameTooltip:AddLine(GetItemName(self.itemID), 0.8, 0.85, 0.9, true)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", GameTooltip_Hide)
+    button:SetScript("OnClick", function(self, mouseButton)
+        if mouseButton ~= "LeftButton" or IsShiftKeyDown() then return end
+        if action == "refresh" then
+            module:RefreshGroupCheck()
+        else
+            module:AnnounceItem(self.itemID)
+        end
+    end)
+    button.itemID = itemID
+    return button
+end
+
 local function CreateRestoreSetButton()
     local button = CreateFrame("Button", nil, frame, "BackdropTemplate")
     button:SetSize(40, 40)
@@ -481,33 +516,84 @@ local function ApplyLayout(alerts)
     local size = math.max(24, math.min(96, tonumber(settings.iconSize) or 40))
     local spacing = math.max(0, math.min(24, tonumber(settings.iconSpacing) or 6))
     frame:SetAlpha(math.max(0.1, math.min(1, tonumber(settings.alpha) or 1)))
-    local totalIcons = #ordered + (hasRestoreButton and 1 or 0)
-    local totalLength = totalIcons * size + math.max(0, totalIcons - 1) * spacing
-    frame:SetSize(settings.orientation == "vertical" and size or totalLength,
-        settings.orientation == "vertical" and totalLength or size)
+    local showGroupActions = settings.groupCheck ~= false and IsInGroup()
+    local actionSize = math.max(18, math.min(28, math.floor(size * 0.62)))
+    local actionGap = math.max(2, math.floor(spacing * 0.5))
+    local cellWidths = {}
+    local totalLength = 0
+    local maxCellWidth = size
+    for index, entry in ipairs(ordered) do
+        local hasActions = showGroupActions and entry.alert.kind == "required"
+        entry.hasGroupActions = hasActions
+        cellWidths[index] = hasActions and (size + actionGap + actionSize * 2 + actionGap) or size
+        totalLength = totalLength + cellWidths[index] + (index > 1 and spacing or 0)
+        maxCellWidth = math.max(maxCellWidth, cellWidths[index])
+    end
+    if hasRestoreButton then
+        totalLength = totalLength + size + (#ordered > 0 and spacing or 0)
+    end
+    frame:SetSize(settings.orientation == "vertical" and maxCellWidth or totalLength,
+        settings.orientation == "vertical" and (#ordered + (hasRestoreButton and 1 or 0)) * size
+            + math.max(0, #ordered + (hasRestoreButton and 1 or 0) - 1) * spacing or size)
 
     for index, entry in ipairs(ordered) do
         local button = iconButtons[index] or CreateIcon(index)
         button:ClearAllPoints()
         if settings.orientation == "vertical" then
-            button:SetPoint("TOP", frame, "TOP", 0, -((index - 1) * (size + spacing)))
+            button:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -((index - 1) * (size + spacing)))
         else
-            button:SetPoint("LEFT", frame, "LEFT", (index - 1) * (size + spacing), 0)
+            local x = 0
+            for prior = 1, index - 1 do x = x + cellWidths[prior] + spacing end
+            button:SetPoint("LEFT", frame, "LEFT", x, 0)
         end
         button:SetSize(size, size)
         button.icon:SetTexture(GetItemIcon(entry.itemID))
         button.itemID, button.alert = entry.itemID, entry.alert
         button:Show()
+
+        if entry.hasGroupActions then
+            local actions = groupActionButtons[entry.itemID]
+            if not actions then
+                actions = {
+                    refresh = CreateGroupActionButton(entry.itemID, "refresh"),
+                    announce = CreateGroupActionButton(entry.itemID, "announce"),
+                }
+                groupActionButtons[entry.itemID] = actions
+            end
+            local rowY = settings.orientation == "vertical" and -((index - 1) * (size + spacing)) or 0
+            local actionX = settings.orientation == "vertical" and size + actionGap
+                or (function()
+                    local x = 0
+                    for prior = 1, index - 1 do x = x + cellWidths[prior] + spacing end
+                    return x + size + actionGap
+                end)()
+            actions.refresh:ClearAllPoints()
+            actions.refresh:SetPoint("LEFT", frame, "LEFT", actionX, rowY)
+            actions.refresh:SetSize(actionSize, actionSize)
+            actions.refresh.itemID = entry.itemID
+            actions.refresh:Show()
+            actions.announce:ClearAllPoints()
+            actions.announce:SetPoint("LEFT", frame, "LEFT", actionX + actionSize + actionGap, rowY)
+            actions.announce:SetSize(actionSize, actionSize)
+            actions.announce.itemID = entry.itemID
+            actions.announce:Show()
+        end
     end
     for index = #ordered + 1, #iconButtons do iconButtons[index]:Hide() end
+    for itemID, actions in pairs(groupActionButtons) do
+        if not alerts[itemID] or not showGroupActions or alerts[itemID].kind ~= "required" then
+            actions.refresh:Hide()
+            actions.announce:Hide()
+        end
+    end
     if hasRestoreButton then
         local button = restoreSetButton or CreateRestoreSetButton()
         local index = #ordered + 1
         button:ClearAllPoints()
         if settings.orientation == "vertical" then
-            button:SetPoint("TOP", frame, "TOP", 0, -((index - 1) * (size + spacing)))
+            button:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -((index - 1) * (size + spacing)))
         else
-            button:SetPoint("LEFT", frame, "LEFT", (index - 1) * (size + spacing), 0)
+            button:SetPoint("LEFT", frame, "LEFT", totalLength - size, 0)
         end
         button:SetSize(size, size)
         button.icon:SetTexture(equipmentSet.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -590,11 +676,12 @@ end
 
 local function FinishInspection(instanceID)
     local required = RequiredItemsInContext(instanceID)
+    local manualTarget = pendingManualAnnouncement
     for itemID in pairs(required) do
         local states = inspectStates[itemID] or {}
         local missing = ConfirmedMissing(itemID, states)
         local key = tostring(itemID) .. ":" .. table.concat(missing, ",")
-        if pendingManualAnnouncement then
+        if manualTarget and (manualTarget == true or manualTarget == itemID) then
             if SendAnnouncement(itemID, missing, true) then lastAnnouncedMissing[itemID] = key end
         elseif Settings().automaticAnnouncements and key ~= lastAnnouncedMissing[itemID] then
             if SendAnnouncement(itemID, missing, false) then lastAnnouncedMissing[itemID] = key end
@@ -718,6 +805,30 @@ function module:AnnounceNow()
     end
     if not next(required) then ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT) end
     return sent
+end
+
+function module:AnnounceItem(itemID)
+    local instanceID = GetInstanceID()
+    if not RequiredItemsInContext(instanceID)[itemID] then
+        ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
+        return false
+    end
+    if not Settings().groupCheck then
+        ns:Print(ns.locale.ER_GROUP_CHECK_DISABLED)
+        return false
+    end
+    if not IsInGroup() then
+        ns:Print(ns.locale.ER_GROUP_NOT_AVAILABLE)
+        return false
+    end
+    if InCombatLockdown() then
+        ns:Print(ns.locale.ER_GROUP_SCAN_COMBAT)
+        return false
+    end
+    pendingManualAnnouncement = itemID
+    BeginGroupScan(instanceID)
+    ns:Print(ns.locale.ER_MANUAL_SCAN_STARTED)
+    return true
 end
 
 function module:RefreshGroupCheck()

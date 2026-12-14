@@ -2,7 +2,7 @@
 local addonName, ns = ...
 
 ns.name = addonName
-ns.version = "1.1.0-beta.3"
+ns.version = "1.1.0-beta.4"
 ns.prefix = "EUTGT"
 ns.modules = {}
 ns.eventFrame = CreateFrame("Frame")
