@@ -240,23 +240,6 @@ local function BuildEquipmentReminder(_, parent, yOffset)
         function() return settings().showTooltips ~= false end,
         function(value) settings().showTooltips = value end)
     y = y - height
-    local glowModes = { class = ns.locale.ER_GLOW_CLASS, custom = ns.locale.ER_GLOW_CUSTOM }
-    local setGlowPickerShown
-    _, height = W:Dropdown(parent, ns.locale.ER_GLOW_COLOR, y, glowModes,
-        function() return settings().glowColorMode or "class" end,
-        function(value)
-            settings().glowColorMode = value
-            if setGlowPickerShown then setGlowPickerShown(value == "custom") end
-            reminder.Refresh()
-        end)
-    y = y - height
-    local glowPickerHeight
-    glowPickerHeight, setGlowPickerShown = AddColorPicker(parent, ns.locale.ER_GLOW_CUSTOM, y,
-        function() return settings().glowColor or reminder.defaults.glowColor end,
-        function(color) settings().glowColor = color; reminder.Refresh() end)
-    setGlowPickerShown(settings().glowColorMode == "custom")
-    y = y - glowPickerHeight
-
     _, height = W:SectionHeader(parent, ns.locale.ER_GROUP_SETTINGS, y)
     y = y - height
     for _, option in ipairs({

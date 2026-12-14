@@ -14,8 +14,6 @@ local module = {
         iconSpacing = 6,
         orientation = "horizontal",
         alpha = 1,
-        glowColorMode = "class",
-        glowColor = { r = 0.25, g = 0.82, b = 1 },
         showTooltips = true,
         groupCheck = true,
         automaticAnnouncements = true,
@@ -147,15 +145,6 @@ local function GetItemName(itemID)
         C_Item.RequestLoadItemDataByID(itemID)
     end
     return name or ("Item " .. tostring(itemID))
-end
-
-local function GetGlowColor()
-    local settings = Settings()
-    if settings.glowColorMode == "class" then
-        return ns.WindowAppearance:GetClassColorRGB()
-    end
-    local color = settings.glowColor or {}
-    return color.r or 0.25, color.g or 0.82, color.b or 1
 end
 
 local function GetCharacterEquipmentSetMap()
@@ -361,12 +350,6 @@ local function CreateIcon(index)
     button.icon:SetPoint("TOPLEFT", 2, -2)
     button.icon:SetPoint("BOTTOMRIGHT", -2, 2)
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    button.glow = button:CreateTexture(nil, "OVERLAY")
-    button.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-    button.glow:SetBlendMode("ADD")
-    button.glow:SetPoint("TOPLEFT", -7, 7)
-    button.glow:SetPoint("BOTTOMRIGHT", 7, -7)
-    button.glow:SetAlpha(0.7)
     button:RegisterForClicks("LeftButtonUp")
     button:RegisterForDrag("LeftButton")
     button:SetScript("OnDragStart", function()
@@ -503,7 +486,6 @@ local function ApplyLayout(alerts)
     frame:SetSize(settings.orientation == "vertical" and size or totalLength,
         settings.orientation == "vertical" and totalLength or size)
 
-    local glowR, glowG, glowB = GetGlowColor()
     for index, entry in ipairs(ordered) do
         local button = iconButtons[index] or CreateIcon(index)
         button:ClearAllPoints()
@@ -514,7 +496,6 @@ local function ApplyLayout(alerts)
         end
         button:SetSize(size, size)
         button.icon:SetTexture(GetItemIcon(entry.itemID))
-        button.glow:SetVertexColor(glowR, glowG, glowB)
         button.itemID, button.alert = entry.itemID, entry.alert
         button:Show()
     end
