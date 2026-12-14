@@ -276,12 +276,11 @@ local function BuildEquipmentReminder(_, parent, yOffset)
         y = y - height
     end
 
-    local messageLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    messageLabel:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 5)
-    messageLabel:SetText(ns.locale.ER_ANNOUNCEMENT_MESSAGE)
+    _, height = W:SectionHeader(parent, ns.locale.ER_ANNOUNCEMENT_MESSAGE, y)
+    y = y - height
     local messageInput = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-    messageInput:SetSize(430, 28)
-    messageInput:SetPoint("TOPLEFT", messageLabel, "BOTTOMLEFT", 0, -6)
+    messageInput:SetSize(math.max(350, parent:GetWidth() - 112), 28)
+    messageInput:SetPoint("TOPLEFT", parent, "TOPLEFT", 40, y - 4)
     messageInput:SetAutoFocus(false)
     messageInput:SetTextInsets(6, 6, 0, 0)
     messageInput:SetText(settings().announcementMessage or reminder.defaults.announcementMessage)
@@ -291,28 +290,28 @@ local function BuildEquipmentReminder(_, parent, yOffset)
     messageHint:SetPoint("TOPLEFT", messageInput, "BOTTOMLEFT", 0, -5)
     messageHint:SetText(ns.locale.ER_ANNOUNCEMENT_HINT)
     local announceButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    announceButton:SetSize(230, 26)
+    announceButton:SetSize(185, 26)
     announceButton:SetPoint("TOPLEFT", messageHint, "BOTTOMLEFT", 0, -8)
     announceButton:SetText(ns.locale.ER_ANNOUNCE_NOW)
     announceButton:SetScript("OnClick", function() reminder:AnnounceNow() end)
     local refreshButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    refreshButton:SetSize(230, 26)
-    refreshButton:SetPoint("TOPLEFT", announceButton, "BOTTOMLEFT", 0, -6)
+    refreshButton:SetSize(185, 26)
+    refreshButton:SetPoint("LEFT", announceButton, "RIGHT", 12, 0)
     refreshButton:SetText(ns.locale.ER_REFRESH_GROUP)
     refreshButton:SetScript("OnClick", function() reminder:RefreshGroupCheck() end)
-    y = y - 146
+    y = y - 112
 
     _, height = W:SectionHeader(parent, ns.locale.ER_CUSTOM_ITEMS, y)
     y = y - height
     local customInput = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     customInput:SetSize(110, 28)
-    customInput:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
+    customInput:SetPoint("TOPLEFT", parent, "TOPLEFT", 40, y - 4)
     customInput:SetNumeric(true)
     customInput:SetMaxLetters(7)
     customInput:SetAutoFocus(false)
     customInput:SetTextInsets(6, 6, 0, 0)
     local customButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    customButton:SetSize(160, 26)
+    customButton:SetSize(110, 26)
     customButton:SetPoint("LEFT", customInput, "RIGHT", 12, 0)
     customButton:SetText(ns.locale.ER_ADD_CUSTOM_ITEM)
     customButton:SetScript("OnClick", function()
@@ -329,12 +328,12 @@ local function BuildEquipmentReminder(_, parent, yOffset)
     table.sort(customIDs)
     for _, itemID in ipairs(customIDs) do
         local row = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        row:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 5)
+        row:SetPoint("TOPLEFT", parent, "TOPLEFT", 40, y - 5)
         local itemName = C_Item.GetItemInfo(itemID) or ("Item " .. itemID)
         row:SetText(itemName .. " (" .. itemID .. ")")
         local removeButton = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
         removeButton:SetSize(95, 24)
-        removeButton:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -32, y - 1)
+        removeButton:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -40, y - 1)
         removeButton:SetText(ns.locale.ER_REMOVE_CUSTOM_ITEM)
         removeButton:SetScript("OnClick", function()
             reminder:RemoveCustomItem(itemID)
@@ -347,20 +346,24 @@ local function BuildEquipmentReminder(_, parent, yOffset)
 
     _, height = W:SectionHeader(parent, ns.locale.ER_ITEM_OVERRIDES, y)
     y = y - height
+    local overrideValues = { default = ns.locale.ER_ITEM_DEFAULT, enabled = ns.locale.ER_ITEM_ENABLED, disabled = ns.locale.ER_ITEM_DISABLED }
+    local overrideChoice = "default"
+    local _, overrideHeight = W:Dropdown(parent, ns.locale.ER_ITEM_OVERRIDE, y, overrideValues,
+        function() return overrideChoice end,
+        function(value) overrideChoice = value end)
+    y = y - overrideHeight
     local overrideInput = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     overrideInput:SetSize(110, 28)
-    overrideInput:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
+    overrideInput:SetPoint("TOPLEFT", parent, "TOPLEFT", 40, y - 4)
     overrideInput:SetNumeric(true)
     overrideInput:SetMaxLetters(7)
     overrideInput:SetAutoFocus(false)
     overrideInput:SetTextInsets(6, 6, 0, 0)
-    local overrideValues = { default = ns.locale.ER_ITEM_DEFAULT, enabled = ns.locale.ER_ITEM_ENABLED, disabled = ns.locale.ER_ITEM_DISABLED }
-    local overrideChoice = "default"
     local overrideLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     overrideLabel:SetPoint("LEFT", overrideInput, "RIGHT", 16, 0)
     overrideLabel:SetText(ns.locale.ER_OVERRIDE_HELP)
     local applyOverride = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    applyOverride:SetSize(110, 24)
+    applyOverride:SetSize(100, 24)
     applyOverride:SetPoint("TOPLEFT", overrideInput, "BOTTOMLEFT", 0, -8)
     applyOverride:SetText(ns.locale.ER_APPLY_OVERRIDE)
     applyOverride:SetScript("OnClick", function()
@@ -373,10 +376,7 @@ local function BuildEquipmentReminder(_, parent, yOffset)
         if overrideChoice ~= "default" then enabled = overrideChoice == "enabled" end
         reminder:SetItemEnabled(itemID, enabled)
     end)
-    local _, overrideHeight = W:Dropdown(parent, ns.locale.ER_ITEM_OVERRIDE, y, overrideValues,
-        function() return overrideChoice end,
-        function(value) overrideChoice = value end)
-    y = y - math.max(overrideHeight, 48)
+    y = y - 72
     return math.abs(y - 30)
 end
 
@@ -747,12 +747,13 @@ local function BuildPhotoStudio(_, parent, yOffset)
     local backgroundChoices = {
         default = ns.locale.PHOTO_STUDIO_BACKGROUND_DEFAULT,
         silvermoon = ns.locale.PHOTO_STUDIO_BACKGROUND_SILVERMOON,
+        orgrimmar = ns.locale.PHOTO_STUDIO_BACKGROUND_ORGRIMMAR,
         custom = ns.locale.PHOTO_STUDIO_BACKGROUND_CUSTOM,
     }
     _, height = W:Dropdown(parent, ns.locale.PHOTO_STUDIO_BACKGROUND, y, backgroundChoices,
         function() return settings().backgroundChoice or "default" end,
         function(value) studio:SetBackgroundChoice(value) end,
-        { "default", "silvermoon", "custom" })
+        { "default", "silvermoon", "orgrimmar", "custom" })
     y = y - height
 
     local backgroundLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")

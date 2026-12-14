@@ -312,8 +312,7 @@ local function CreateIcon(index)
     button:SetScript("OnEnter", function(self)
         if Settings().showTooltips == false or not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetItemByID(self.itemID)
-        GameTooltip:AddLine(" ")
+        GameTooltip:SetText(GetItemName(self.itemID))
         GameTooltip:AddLine(ns.locale.ER_MOVE_HINT, 0.7, 0.75, 0.85, true)
         if self.alert and self.alert.kind == "fishingPole" then
             GameTooltip:AddLine(ns.locale.ER_FISHING_POLE_REMINDER, 1, 0.82, 0, true)
@@ -329,7 +328,7 @@ local function CreateIcon(index)
                 GameTooltip:AddLine(name .. ": " .. label, color[1], color[2], color[3], true)
             end
             if self.alert.groupPending then GameTooltip:AddLine(ns.locale.ER_INSPECTION_PENDING, 1, 0.75, 0.2, true) end
-        else
+        elseif self.alert and self.alert.selfMissing then
             GameTooltip:AddLine(ns.locale.ER_CLICK_EQUIP_HINT, 0.8, 0.85, 0.9, true)
         end
         GameTooltip:Show()
