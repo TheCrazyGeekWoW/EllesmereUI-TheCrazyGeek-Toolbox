@@ -563,6 +563,7 @@ local function ApplyLayout(alerts)
         button.itemID, button.alert = entry.itemID, entry.alert
         button.teleportAction = IsTeleportItem(entry.itemID)
         if not InCombatLockdown() then
+            button:SetAttribute("useOnKeyDown", false)
             button:SetAttribute("type", button.teleportAction and "item" or nil)
             button:SetAttribute("item", button.teleportAction and ("item:" .. entry.itemID) or nil)
         end
