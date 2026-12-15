@@ -65,6 +65,7 @@ ns.locale = {
     ER_STATUS_UNKNOWN = "Could not verify",
     ER_INSPECTION_PENDING = "Group inspection is incomplete. Unknown results are not treated as missing.",
     ER_CLICK_EQUIP_HINT = "Click to equip this required item from your bags when it is missing.",
+    ER_CLICK_TELEPORT_HINT = "Click to use this teleport item.",
     ER_RESTORE_SET_TITLE = "Restore equipment set: %s",
     ER_RESTORE_SET_CLICK_HINT = "Click to re-equip this saved set.",
     ER_RESTORE_SET_COMBAT = "Saved equipment sets cannot be changed during combat.",

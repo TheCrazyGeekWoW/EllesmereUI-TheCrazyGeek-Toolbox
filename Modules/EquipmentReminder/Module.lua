@@ -82,6 +82,16 @@ local function IsItemEnabled(itemID, category)
     return IsCategoryEnabled(category)
 end
 
+local function IsTeleportItem(itemID)
+    local entry = ns.EquipmentReminderCatalog[itemID]
+    for _, category in ipairs(entry and entry.categories or {}) do
+        if (category == "TELEPORT" or category == "TELEPORT_TABARD") and IsItemEnabled(itemID, category) then
+            return true
+        end
+    end
+    return false
+end
+
 local function CategoryForItem(itemID)
     local entry = ns.EquipmentReminderCatalog[itemID]
     if entry then
@@ -342,7 +352,7 @@ local function SetGroupStatuses(alerts)
 end
 
 local function CreateIcon(index)
-    local button = CreateFrame("Button", nil, frame, "BackdropTemplate")
+    local button = CreateFrame("Button", nil, frame, "BackdropTemplate,InsecureActionButtonTemplate")
     button:SetSize(40, 40)
     button:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     button:SetBackdropColor(0.02, 0.025, 0.04, 0.95)
@@ -378,16 +388,18 @@ local function CreateIcon(index)
                 GameTooltip:AddLine(name .. ": " .. label, color[1], color[2], color[3], true)
             end
             if self.alert.groupPending then GameTooltip:AddLine(ns.locale.ER_INSPECTION_PENDING, 1, 0.75, 0.2, true) end
+        elseif self.teleportAction then
+            GameTooltip:AddLine(ns.locale.ER_CLICK_TELEPORT_HINT, 0.8, 0.85, 0.9, true)
         elseif self.alert and self.alert.selfMissing then
             GameTooltip:AddLine(ns.locale.ER_CLICK_EQUIP_HINT, 0.8, 0.85, 0.9, true)
         end
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
-    button:SetScript("OnClick", function(self)
+    button:SetScript("PostClick", function(self)
         if IsShiftKeyDown() then return end
         local alert = self.alert
-        if not alert or alert.kind == "fishingPole" then return end
+        if not alert or alert.kind == "fishingPole" or self.teleportAction then return end
         if alert.selfMissing then
             if InCombatLockdown() then
                 ns:Print(ns.locale.ER_CANNOT_EQUIP_COMBAT)
@@ -549,6 +561,11 @@ local function ApplyLayout(alerts)
         button:SetSize(size, size)
         button.icon:SetTexture(GetItemIcon(entry.itemID))
         button.itemID, button.alert = entry.itemID, entry.alert
+        button.teleportAction = IsTeleportItem(entry.itemID)
+        if not InCombatLockdown() then
+            button:SetAttribute("type", button.teleportAction and "item" or nil)
+            button:SetAttribute("item", button.teleportAction and ("item:" .. entry.itemID) or nil)
+        end
         button:Show()
 
         if entry.hasGroupActions then
