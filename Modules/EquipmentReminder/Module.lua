@@ -413,6 +413,7 @@ local function CreateIcon(index)
             if #unknown > 0 then
                 GameTooltip:AddLine(ns.locale.ER_GROUP_UNVERIFIED_LIST, 1, 0.75, 0.2, true)
                 for _, name in ipairs(unknown) do GameTooltip:AddLine(name, 0.8, 0.8, 0.8, true) end
+                GameTooltip:AddLine(ns.locale.ER_GROUP_INSPECT_RANGE_HINT, 1, 0.75, 0.2, true)
             end
         elseif self.teleportAction then
             GameTooltip:AddLine(ns.locale.ER_CLICK_TELEPORT_HINT, 0.8, 0.85, 0.9, true)
@@ -737,7 +738,27 @@ local function FinishInspection(instanceID)
         end
     end
     pendingManualAnnouncement = false
-    if pendingManualGroupScan then ns:Print(ns.locale.ER_GROUP_SCAN_COMPLETED) end
+    if pendingManualGroupScan then
+        ns:Print(ns.locale.ER_GROUP_SCAN_COMPLETED)
+        local unverifiedCount = 0
+        for _, unit in ipairs(UnitTokens()) do
+            if unit ~= "player" then
+                local guid = UnitGUID(unit)
+                local verified = guid ~= nil
+                for itemID in pairs(activeInspectionItems) do
+                    local state = guid and inspectStates[itemID] and inspectStates[itemID][guid]
+                    if state ~= "equipped" and state ~= "missing" then
+                        verified = false
+                        break
+                    end
+                end
+                if not verified then unverifiedCount = unverifiedCount + 1 end
+            end
+        end
+        if unverifiedCount > 0 then
+            ns:Print(string.format(ns.locale.ER_GROUP_SCAN_UNVERIFIED, unverifiedCount))
+        end
+    end
     pendingManualGroupScan = false
     module.Refresh()
 end
@@ -791,7 +812,7 @@ local function RunInspectQueue(generation, instanceID)
             end
         end
         if ClearInspectPlayer then pcall(ClearInspectPlayer) end
-        C_Timer.After(1.5, function() RunInspectQueue(generation, instanceID) end)
+        C_Timer.After(2, function() RunInspectQueue(generation, instanceID) end)
     end)
     local inspectOK = pcall(NotifyInspect, inspectTarget)
     if not inspectOK then
