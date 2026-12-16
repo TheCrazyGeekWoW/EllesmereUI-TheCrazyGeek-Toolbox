@@ -49,6 +49,7 @@ local lastInspectionInstance
 local pendingCustomItems = {}
 local requestedItemData = {}
 local pendingManualAnnouncement = false
+local pendingManualGroupScan = false
 local lastCombatEncounter
 local CATEGORY_LABEL_KEYS = {
     RAID = "ER_CATEGORY_RAID", TELEPORT = "ER_CATEGORY_TELEPORT",
@@ -663,9 +664,13 @@ local function BuildAnnouncement(itemID, players)
 end
 
 local function SendAnnouncement(itemID, players, manual)
-    if not C_ChatInfo or not C_ChatInfo.SendChatMessage then return false end
+    local sendChatMessage = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+    if type(sendChatMessage) ~= "function" then
+        if manual then ns:Print(ns.locale.ER_CHAT_API_UNAVAILABLE) end
+        return false
+    end
     local lockdown = false
-    if C_ChatInfo.InChatMessagingLockdown then
+    if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown then
         local lockdownOK, isLocked = pcall(C_ChatInfo.InChatMessagingLockdown)
         lockdown = not lockdownOK or isLocked
     end
@@ -681,11 +686,11 @@ local function SendAnnouncement(itemID, players, manual)
     local settings = Settings()
     local sent = false
     if settings.announceInstance and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
-        sent = pcall(C_ChatInfo.SendChatMessage, message, "INSTANCE_CHAT") or sent
+        sent = pcall(sendChatMessage, message, "INSTANCE_CHAT") or sent
     end
-    if settings.announceRaid and IsInRaid() then sent = pcall(C_ChatInfo.SendChatMessage, message, "RAID") or sent end
+    if settings.announceRaid and IsInRaid() then sent = pcall(sendChatMessage, message, "RAID") or sent end
     if settings.announceRaidWarning and IsInRaid() and (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")) then
-        sent = pcall(C_ChatInfo.SendChatMessage, message, "RAID_WARNING") or sent
+        sent = pcall(sendChatMessage, message, "RAID_WARNING") or sent
     end
     if manual and not sent then ns:Print(ns.locale.ER_NO_CHANNEL_ENABLED) end
     return sent
@@ -732,6 +737,8 @@ local function FinishInspection(instanceID)
         end
     end
     pendingManualAnnouncement = false
+    if pendingManualGroupScan then ns:Print(ns.locale.ER_GROUP_SCAN_COMPLETED) end
+    pendingManualGroupScan = false
     module.Refresh()
 end
 
@@ -744,7 +751,12 @@ local function RunInspectQueue(generation, instanceID)
     end
     local unit = entry.unit
     local guid = UnitGUID(unit)
-    if InCombatLockdown() or not guid or not UnitExists(unit) or not CanInspect(unit) then
+    local canInspect = false
+    if guid and type(CanInspect) == "function" then
+        local canInspectOK, result = pcall(CanInspect, guid)
+        canInspect = canInspectOK and result == true
+    end
+    if InCombatLockdown() or not guid or not UnitExists(unit) or not canInspect then
         for itemID in pairs(activeInspectionItems) do inspectStates[itemID][guid or unit] = "unknown" end
         C_Timer.After(1, function() RunInspectQueue(generation, instanceID) end)
         return
@@ -789,6 +801,7 @@ local function BeginGroupScan(instanceID, forceManual)
     scanGeneration = scanGeneration + 1
     inspectRequestToken = inspectRequestToken + 1
     local generation = scanGeneration
+    pendingManualGroupScan = forceManual == true
     if inspectListener then inspectListener:UnregisterAllEvents() end
     pendingInspects = {}
     inspectStates = {}
@@ -877,7 +890,12 @@ function module:RefreshGroupCheck()
         ns:Print(ns.locale.ER_GROUP_SCAN_COMBAT)
         return false
     end
+    if not IsInGroup() then
+        ns:Print(ns.locale.ER_GROUP_NOT_AVAILABLE)
+        return false
+    end
     BeginGroupScan(GetInstanceID(), true)
+    ns:Print(ns.locale.ER_GROUP_SCAN_STARTED)
     return true
 end
 
