@@ -773,16 +773,17 @@ local function RunInspectQueue(generation, instanceID)
     local unit = entry.unit
     local guid = UnitGUID(unit)
     local canInspect = false
-    local inspectTarget = guid
+    local inspectTarget = unit
     if guid and type(CanInspect) == "function" then
-        local canInspectOK, result = pcall(CanInspect, guid)
+        -- Match Blizzard's inspect UI: pass the party/raid unit token first.
+        local canInspectOK, result = pcall(CanInspect, unit)
         canInspect = canInspectOK and not not result
         if not canInspect then
-            -- Some Retail builds still expose the legacy unit-token signature.
-            local unitCheckOK, unitResult = pcall(CanInspect, unit)
-            if unitCheckOK and unitResult then
+            -- Keep compatibility with builds exposing the GUID-based signature.
+            local guidCheckOK, guidResult = pcall(CanInspect, guid)
+            if guidCheckOK and guidResult then
                 canInspect = true
-                inspectTarget = unit
+                inspectTarget = guid
             end
         end
     end
