@@ -752,9 +752,18 @@ local function RunInspectQueue(generation, instanceID)
     local unit = entry.unit
     local guid = UnitGUID(unit)
     local canInspect = false
+    local inspectTarget = guid
     if guid and type(CanInspect) == "function" then
         local canInspectOK, result = pcall(CanInspect, guid)
-        canInspect = canInspectOK and result == true
+        canInspect = canInspectOK and not not result
+        if not canInspect then
+            -- Some Retail builds still expose the legacy unit-token signature.
+            local unitCheckOK, unitResult = pcall(CanInspect, unit)
+            if unitCheckOK and unitResult then
+                canInspect = true
+                inspectTarget = unit
+            end
+        end
     end
     if InCombatLockdown() or not guid or not UnitExists(unit) or not canInspect then
         for itemID in pairs(activeInspectionItems) do inspectStates[itemID][guid or unit] = "unknown" end
@@ -774,12 +783,17 @@ local function RunInspectQueue(generation, instanceID)
         self:UnregisterAllEvents()
         for itemID in pairs(activeInspectionItems) do
             local rule = RAID_REQUIREMENTS[itemID]
-            inspectStates[itemID][guid] = GetInventoryItemID(unit, rule.slot) == itemID and "equipped" or "missing"
+            local stateOK, equipped = pcall(function()
+                return rule and GetInventoryItemID(unit, rule.slot) == itemID
+            end)
+            if inspectStates[itemID] then
+                inspectStates[itemID][guid] = stateOK and (equipped and "equipped" or "missing") or "unknown"
+            end
         end
-        if ClearInspectPlayer then ClearInspectPlayer() end
+        if ClearInspectPlayer then pcall(ClearInspectPlayer) end
         C_Timer.After(1.5, function() RunInspectQueue(generation, instanceID) end)
     end)
-    local inspectOK = pcall(NotifyInspect, guid)
+    local inspectOK = pcall(NotifyInspect, inspectTarget)
     if not inspectOK then
         listener:UnregisterAllEvents()
         for itemID in pairs(activeInspectionItems) do inspectStates[itemID][guid] = "unknown" end
@@ -788,11 +802,12 @@ local function RunInspectQueue(generation, instanceID)
     end
     C_Timer.After(8, function()
         if generation ~= scanGeneration or requestToken ~= inspectRequestToken then return end
-        if listener:IsEventRegistered("INSPECT_READY") then
-            listener:UnregisterAllEvents()
-            for itemID in pairs(activeInspectionItems) do inspectStates[itemID][guid] = "unknown" end
-            C_Timer.After(1, function() RunInspectQueue(generation, instanceID) end)
+        listener:UnregisterAllEvents()
+        for itemID in pairs(activeInspectionItems) do
+            if inspectStates[itemID] then inspectStates[itemID][guid] = "unknown" end
         end
+        inspectRequestToken = inspectRequestToken + 1
+        C_Timer.After(1, function() RunInspectQueue(generation, instanceID) end)
     end)
 end
 
