@@ -545,13 +545,14 @@ local function ApplyLayout(alerts)
     local spacing = math.max(0, math.min(24, tonumber(settings.iconSpacing) or 6))
     frame:SetAlpha(math.max(0.1, math.min(1, tonumber(settings.alpha) or 1)))
     local showGroupActions = settings.groupCheck ~= false and IsInGroup()
+    local applicableGroupItems = showGroupActions and RequiredItemsInInstance(GetInstanceID()) or {}
     local actionSize = math.max(18, math.min(28, math.floor(size * 0.62)))
     local actionGap = math.max(2, math.floor(spacing * 0.5))
     local cellWidths = {}
     local totalLength = 0
     local maxCellWidth = size
     for index, entry in ipairs(ordered) do
-        local hasActions = showGroupActions and entry.alert.kind == "required"
+        local hasActions = applicableGroupItems[entry.itemID] ~= nil
         entry.hasGroupActions = hasActions
         cellWidths[index] = hasActions and (size + actionGap + actionSize * 2 + actionGap) or size
         totalLength = totalLength + cellWidths[index] + (index > 1 and spacing or 0)
@@ -615,7 +616,7 @@ local function ApplyLayout(alerts)
     end
     for index = #ordered + 1, #iconButtons do iconButtons[index]:Hide() end
     for itemID, actions in pairs(groupActionButtons) do
-        if not alerts[itemID] or not showGroupActions or alerts[itemID].kind ~= "required" then
+        if not alerts[itemID] or not applicableGroupItems[itemID] then
             actions.refresh:Hide()
             actions.announce:Hide()
         end
@@ -709,8 +710,8 @@ local function AnnounceContext(instanceID, encounterID)
 end
 
 local function FinishInspection(instanceID)
-    local required = RequiredItemsInContext(instanceID)
     local manualTarget = pendingManualAnnouncement
+    local required = manualTarget and RequiredItemsInInstance(instanceID) or RequiredItemsInContext(instanceID)
     for itemID in pairs(required) do
         local states = inspectStates[itemID] or {}
         local missing = ConfirmedMissing(itemID, states)
@@ -843,7 +844,7 @@ end
 
 function module:AnnounceItem(itemID)
     local instanceID = GetInstanceID()
-    if not RequiredItemsInContext(instanceID)[itemID] then
+    if not RequiredItemsInInstance(instanceID)[itemID] then
         ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
         return false
     end
