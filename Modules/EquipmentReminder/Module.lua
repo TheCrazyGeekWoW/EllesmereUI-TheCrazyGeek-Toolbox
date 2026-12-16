@@ -806,7 +806,10 @@ local function RunInspectQueue(generation, instanceID)
         for itemID in pairs(activeInspectionItems) do
             local rule = RAID_REQUIREMENTS[itemID]
             local stateOK, equipped = pcall(function()
-                return rule and GetInventoryItemID(unit, rule.slot) == itemID
+                if not rule then return false end
+                local itemLink = GetInventoryItemLink(unit, rule.slot)
+                local inspectedItemID = itemLink and tonumber(itemLink:match("item:(%d+)"))
+                return inspectedItemID == itemID
             end)
             if inspectStates[itemID] then
                 inspectStates[itemID][guid] = stateOK and (equipped and "equipped" or "missing") or "unknown"
