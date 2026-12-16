@@ -39,6 +39,7 @@ local restoreSetButton
 local eventFrame
 local pendingInspects = {}
 local inspectStates = {}
+local activeInspectionItems = {}
 local inspectListener
 local inspectRequestToken = 0
 local currentEncounterID
@@ -332,6 +333,14 @@ local function RequiredItemsInInstance(instanceID)
     return required
 end
 
+local function AllRequiredItems()
+    local required = {}
+    for itemID, rule in pairs(RAID_REQUIREMENTS) do
+        if CategoryForItem(itemID) then required[itemID] = rule end
+    end
+    return required
+end
+
 local function SetGroupStatuses(alerts)
     for itemID, alert in pairs(alerts) do
         if RAID_REQUIREMENTS[itemID] then
@@ -380,7 +389,7 @@ local function CreateIcon(index)
             GameTooltip:AddLine(ns.locale.ER_FISHING_POLE_REMINDER, 1, 0.82, 0, true)
         elseif self.alert and self.itemID and RAID_REQUIREMENTS[self.itemID]
             and IsInGroup()
-            and RequiredItemsInInstance(GetInstanceID())[self.itemID] then
+            and CategoryForItem(self.itemID) then
             local missing, unknown = {}, {}
             for _, unit in ipairs(UnitTokens()) do
                 local guid = UnitGUID(unit)
@@ -545,7 +554,7 @@ local function ApplyLayout(alerts)
     local spacing = math.max(0, math.min(24, tonumber(settings.iconSpacing) or 6))
     frame:SetAlpha(math.max(0.1, math.min(1, tonumber(settings.alpha) or 1)))
     local showGroupActions = IsInGroup()
-    local applicableGroupItems = showGroupActions and RequiredItemsInInstance(GetInstanceID()) or {}
+    local applicableGroupItems = showGroupActions and AllRequiredItems() or {}
     local actionSize = math.max(18, math.min(28, math.floor(size * 0.62)))
     local actionGap = math.max(2, math.floor(spacing * 0.5))
     local cellWidths = {}
@@ -711,7 +720,7 @@ end
 
 local function FinishInspection(instanceID)
     local manualTarget = pendingManualAnnouncement
-    local required = manualTarget and RequiredItemsInInstance(instanceID) or RequiredItemsInContext(instanceID)
+    local required = manualTarget and activeInspectionItems or RequiredItemsInContext(instanceID)
     for itemID in pairs(required) do
         local states = inspectStates[itemID] or {}
         local missing = ConfirmedMissing(itemID, states)
@@ -736,7 +745,7 @@ local function RunInspectQueue(generation, instanceID)
     local unit = entry.unit
     local guid = UnitGUID(unit)
     if InCombatLockdown() or not guid or not UnitExists(unit) or not CanInspect(unit) then
-        for itemID in pairs(RequiredItemsInInstance(instanceID)) do inspectStates[itemID][guid or unit] = "unknown" end
+        for itemID in pairs(activeInspectionItems) do inspectStates[itemID][guid or unit] = "unknown" end
         C_Timer.After(1, function() RunInspectQueue(generation, instanceID) end)
         return
     end
@@ -751,7 +760,7 @@ local function RunInspectQueue(generation, instanceID)
     listener:SetScript("OnEvent", function(self, _, inspectGUID)
         if generation ~= scanGeneration or requestToken ~= inspectRequestToken or inspectGUID ~= expected then return end
         self:UnregisterAllEvents()
-        for itemID in pairs(RequiredItemsInInstance(instanceID)) do
+        for itemID in pairs(activeInspectionItems) do
             local rule = RAID_REQUIREMENTS[itemID]
             inspectStates[itemID][guid] = GetInventoryItemID(unit, rule.slot) == itemID and "equipped" or "missing"
         end
@@ -761,7 +770,7 @@ local function RunInspectQueue(generation, instanceID)
     local inspectOK = pcall(NotifyInspect, guid)
     if not inspectOK then
         listener:UnregisterAllEvents()
-        for itemID in pairs(RequiredItemsInInstance(instanceID)) do inspectStates[itemID][guid] = "unknown" end
+        for itemID in pairs(activeInspectionItems) do inspectStates[itemID][guid] = "unknown" end
         C_Timer.After(1, function() RunInspectQueue(generation, instanceID) end)
         return
     end
@@ -769,7 +778,7 @@ local function RunInspectQueue(generation, instanceID)
         if generation ~= scanGeneration or requestToken ~= inspectRequestToken then return end
         if listener:IsEventRegistered("INSPECT_READY") then
             listener:UnregisterAllEvents()
-            for itemID in pairs(RequiredItemsInInstance(instanceID)) do inspectStates[itemID][guid] = "unknown" end
+            for itemID in pairs(activeInspectionItems) do inspectStates[itemID][guid] = "unknown" end
             C_Timer.After(1, function() RunInspectQueue(generation, instanceID) end)
         end
     end)
@@ -784,7 +793,8 @@ local function BeginGroupScan(instanceID, forceManual)
     pendingInspects = {}
     inspectStates = {}
     if lastInspectionInstance ~= instanceID then lastAnnouncedMissing = {}; lastInspectionInstance = instanceID end
-    local required = RequiredItemsInInstance(instanceID)
+    local required = forceManual and AllRequiredItems() or RequiredItemsInInstance(instanceID)
+    activeInspectionItems = required
     if (not forceManual and not Settings().groupCheck) or not IsInGroup() or not next(required) then return end
     for itemID in pairs(required) do inspectStates[itemID] = {} end
     for _, unit in ipairs(UnitTokens()) do
@@ -844,7 +854,7 @@ end
 
 function module:AnnounceItem(itemID)
     local instanceID = GetInstanceID()
-    if not RequiredItemsInInstance(instanceID)[itemID] then
+    if not RAID_REQUIREMENTS[itemID] or not CategoryForItem(itemID) then
         ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
         return false
     end
