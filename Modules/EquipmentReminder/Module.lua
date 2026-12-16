@@ -282,7 +282,7 @@ local function ScanEquippedItems()
     for itemID, rule in pairs(RAID_REQUIREMENTS) do
         local catalogEntry = ns.EquipmentReminderCatalog[itemID]
         if catalogEntry and CategoryForItem(itemID) and InRequiredContext(itemID, instanceID, currentEncounterID)
-            and (not equipped[itemID] or (Settings().groupCheck and IsInGroup())) then
+            and (not equipped[itemID] or IsInGroup()) then
             local alert = AddAlert(alerts, itemID, "required", rule.slot)
             alert.selfMissing = not equipped[itemID]
         end
@@ -379,7 +379,7 @@ local function CreateIcon(index)
         if self.alert and self.alert.kind == "fishingPole" then
             GameTooltip:AddLine(ns.locale.ER_FISHING_POLE_REMINDER, 1, 0.82, 0, true)
         elseif self.alert and self.itemID and RAID_REQUIREMENTS[self.itemID]
-            and Settings().groupCheck and IsInGroup()
+            and IsInGroup()
             and RequiredItemsInInstance(GetInstanceID())[self.itemID] then
             local missing, unknown = {}, {}
             for _, unit in ipairs(UnitTokens()) do
@@ -544,7 +544,7 @@ local function ApplyLayout(alerts)
     local size = math.max(24, math.min(96, tonumber(settings.iconSize) or 40))
     local spacing = math.max(0, math.min(24, tonumber(settings.iconSpacing) or 6))
     frame:SetAlpha(math.max(0.1, math.min(1, tonumber(settings.alpha) or 1)))
-    local showGroupActions = settings.groupCheck ~= false and IsInGroup()
+    local showGroupActions = IsInGroup()
     local applicableGroupItems = showGroupActions and RequiredItemsInInstance(GetInstanceID()) or {}
     local actionSize = math.max(18, math.min(28, math.floor(size * 0.62)))
     local actionGap = math.max(2, math.floor(spacing * 0.5))
@@ -775,7 +775,7 @@ local function RunInspectQueue(generation, instanceID)
     end)
 end
 
-local function BeginGroupScan(instanceID)
+local function BeginGroupScan(instanceID, forceManual)
     if Settings().enabled == false or InCombatLockdown() then return end
     scanGeneration = scanGeneration + 1
     inspectRequestToken = inspectRequestToken + 1
@@ -785,7 +785,7 @@ local function BeginGroupScan(instanceID)
     inspectStates = {}
     if lastInspectionInstance ~= instanceID then lastAnnouncedMissing = {}; lastInspectionInstance = instanceID end
     local required = RequiredItemsInInstance(instanceID)
-    if not Settings().groupCheck or not IsInGroup() or not next(required) then return end
+    if (not forceManual and not Settings().groupCheck) or not IsInGroup() or not next(required) then return end
     for itemID in pairs(required) do inspectStates[itemID] = {} end
     for _, unit in ipairs(UnitTokens()) do
         if unit ~= "player" then pendingInspects[#pendingInspects + 1] = { unit = unit } end
@@ -817,7 +817,7 @@ end
 function module.Refresh()
     if not frame then return end
     local alerts, instanceID = ScanEquippedItems()
-    if Settings().groupCheck then SetGroupStatuses(alerts) end
+    SetGroupStatuses(alerts)
     ApplyLayout(alerts)
 end
 
@@ -848,10 +848,6 @@ function module:AnnounceItem(itemID)
         ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
         return false
     end
-    if not Settings().groupCheck then
-        ns:Print(ns.locale.ER_GROUP_CHECK_DISABLED)
-        return false
-    end
     if not IsInGroup() then
         ns:Print(ns.locale.ER_GROUP_NOT_AVAILABLE)
         return false
@@ -861,7 +857,7 @@ function module:AnnounceItem(itemID)
         return false
     end
     pendingManualAnnouncement = itemID
-    BeginGroupScan(instanceID)
+    BeginGroupScan(instanceID, true)
     ns:Print(ns.locale.ER_MANUAL_SCAN_STARTED)
     return true
 end
@@ -871,7 +867,7 @@ function module:RefreshGroupCheck()
         ns:Print(ns.locale.ER_GROUP_SCAN_COMBAT)
         return false
     end
-    BeginGroupScan(GetInstanceID())
+    BeginGroupScan(GetInstanceID(), true)
     return true
 end
 

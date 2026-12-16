@@ -304,7 +304,7 @@ local function BuildEquipmentReminder(_, parent, yOffset)
             function() return settings()[settingKey] == true end,
             function(value)
                 settings()[settingKey] = value
-                if settingKey == "groupCheck" then reminder:RefreshGroupCheck() else reminder.Refresh() end
+                if settingKey == "groupCheck" and value then reminder:RefreshGroupCheck() else reminder.Refresh() end
             end)
         y = y - height
     end
