@@ -334,7 +334,7 @@ end
 
 local function SetGroupStatuses(alerts)
     for itemID, alert in pairs(alerts) do
-        if alert.kind == "required" then
+        if RAID_REQUIREMENTS[itemID] then
             local states = inspectStates[itemID] or {}
             alert.statuses = states
             alert.groupPending = false
@@ -346,7 +346,9 @@ local function SetGroupStatuses(alerts)
                 if unit ~= "player" and status ~= "equipped" then groupNeedsAlert = true end
                 if unit ~= "player" and status == "unknown" then alert.groupPending = true end
             end
-            if not alert.selfMissing and not groupNeedsAlert then alerts[itemID] = nil end
+            if alert.kind == "required" and not alert.selfMissing and not groupNeedsAlert then
+                alerts[itemID] = nil
+            end
         end
     end
 end
@@ -376,18 +378,32 @@ local function CreateIcon(index)
         GameTooltip:AddLine(ns.locale.ER_MOVE_HINT, 0.7, 0.75, 0.85, true)
         if self.alert and self.alert.kind == "fishingPole" then
             GameTooltip:AddLine(ns.locale.ER_FISHING_POLE_REMINDER, 1, 0.82, 0, true)
-        elseif self.alert and self.alert.kind == "required" then
+        elseif self.alert and self.itemID and RAID_REQUIREMENTS[self.itemID]
+            and Settings().groupCheck and IsInGroup()
+            and RequiredItemsInInstance(GetInstanceID())[self.itemID] then
+            local missing, unknown = {}, {}
             for _, unit in ipairs(UnitTokens()) do
                 local guid = UnitGUID(unit)
                 local status = unit == "player" and (self.alert.selfMissing and "missing" or "equipped")
                     or (guid and (self.alert.statuses or {})[guid]) or "unknown"
-                local name = UnitName(unit) or unit
-                local label = status == "equipped" and ns.locale.ER_STATUS_EQUIPPED
-                    or status == "missing" and ns.locale.ER_STATUS_MISSING or ns.locale.ER_STATUS_UNKNOWN
-                local color = status == "equipped" and { 0.3, 1, 0.35 } or status == "missing" and { 1, 0.3, 0.25 } or { 0.8, 0.8, 0.8 }
-                GameTooltip:AddLine(name .. ": " .. label, color[1], color[2], color[3], true)
+                local name, realm = UnitName(unit)
+                name = realm and realm ~= "" and (name .. "-" .. realm) or (name or unit)
+                if status == "missing" then
+                    missing[#missing + 1] = name
+                elseif status == "unknown" then
+                    unknown[#unknown + 1] = name
+                end
             end
-            if self.alert.groupPending then GameTooltip:AddLine(ns.locale.ER_INSPECTION_PENDING, 1, 0.75, 0.2, true) end
+            if #missing > 0 then
+                GameTooltip:AddLine(ns.locale.ER_GROUP_MISSING_LIST, 1, 0.3, 0.25, true)
+                for _, name in ipairs(missing) do GameTooltip:AddLine(name, 1, 0.45, 0.4, true) end
+            else
+                GameTooltip:AddLine(ns.locale.ER_NO_CONFIRMED_MISSING_MEMBERS, 0.3, 1, 0.35, true)
+            end
+            if #unknown > 0 then
+                GameTooltip:AddLine(ns.locale.ER_GROUP_UNVERIFIED_LIST, 1, 0.75, 0.2, true)
+                for _, name in ipairs(unknown) do GameTooltip:AddLine(name, 0.8, 0.8, 0.8, true) end
+            end
         elseif self.teleportAction then
             GameTooltip:AddLine(ns.locale.ER_CLICK_TELEPORT_HINT, 0.8, 0.85, 0.9, true)
         elseif self.alert and self.alert.selfMissing then
