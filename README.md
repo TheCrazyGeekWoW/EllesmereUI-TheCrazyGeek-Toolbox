@@ -49,6 +49,8 @@ Contextual missing-item alerts currently cover Reshii Wraps in Manaforge Omega, 
 
 WoW only exposes inspected equipment for group members the client can currently inspect, generally players nearby. The manual scan reports how many members remain unverified; they are never treated as confirmed missing players. Move closer to them and refresh the scan.
 
+The per-item announce button reuses the latest completed group inspection for 60 seconds. After that, it only inspects members who are still unverified and have become inspectable; it reuses prior results for everyone else. **Refresh group** always forces a full scan when equipment may have changed.
+
 Custom items are validated against the Retail item API and added after their item data finishes loading. Names, links, and icons come from the game client. The module uses Blizzard APIs directly and remains functional without EllesmereUI; the optional EllesmereUI settings and Unlock Mode integrations do not change EllesmereUI files.
 
 This beta has not been validated in game. In particular, test item metadata/cache behavior, inventory alerts, click-to-equip out of combat, the exact raid contexts, inspect reachability and refresh behavior, channel permissions, and chat lockdown before considering a release.

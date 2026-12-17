@@ -54,6 +54,7 @@ ns.locale = {
     ER_GROUP_SCAN_UNVERIFIED = "%d group member(s) could not be inspected. Move closer and refresh; WoW only exposes nearby players' equipment.",
     ER_GROUP_INSPECT_RANGE_HINT = "WoW only exposes nearby players' equipment. Move closer and refresh to check them.",
     ER_MANUAL_SCAN_STARTED = "Group inspection started. The announcement will run when the scan completes.",
+    ER_GROUP_CACHED_RESULTS = "Previous group inspection results are being reused. Click Refresh group to force a full scan.",
     ER_GROUP_SCAN_COMBAT = "Group inspection is unavailable during combat. Try again after combat ends.",
     ER_ANNOUNCEMENT_HINT = "Variables: {count}, {item}, {players}, {raid}",
     ER_CUSTOM_ITEMS = "CUSTOM ITEMS",

@@ -204,6 +204,7 @@ ns.locale.ER_GROUP_SCAN_COMPLETED = "Inspection du groupe terminée. Survole les
 ns.locale.ER_GROUP_SCAN_UNVERIFIED = "%d membre(s) n’ont pas pu être inspectés. Rapproche-toi puis actualise : WoW ne donne accès qu’à l’équipement des joueurs proches."
 ns.locale.ER_GROUP_INSPECT_RANGE_HINT = "WoW ne donne accès qu’à l’équipement des joueurs proches. Rapproche-toi puis actualise."
 ns.locale.ER_MANUAL_SCAN_STARTED = "Inspection du groupe lancée. L’annonce sera envoyée à la fin de l’analyse."
+ns.locale.ER_GROUP_CACHED_RESULTS = "Les résultats précédents du groupe sont réutilisés. Clique sur Actualiser le groupe pour forcer un scan complet."
 ns.locale.ER_GROUP_SCAN_COMBAT = "L’inspection du groupe est indisponible en combat. Réessaie après le combat."
 ns.locale.ER_ANNOUNCEMENT_HINT = "Variables : {count}, {item}, {players}, {raid}"
 ns.locale.ER_CUSTOM_ITEMS = "OBJETS PERSONNALISÉS"

@@ -44,6 +44,7 @@ local inspectListener
 local inspectRequestToken = 0
 local currentEncounterID
 local scanGeneration = 0
+local lastGroupInspectionAtByItem = {}
 local lastAnnouncedMissing
 local lastInspectionInstance
 local pendingCustomItems = {}
@@ -311,6 +312,25 @@ local function UnitTokens()
     return units
 end
 
+local function IsWithinInspectRange(unit, guid)
+    if type(CheckInteractDistance) ~= "function" then return true end
+    local guidOK, guidResult = pcall(CheckInteractDistance, guid, 1)
+    if guidOK and guidResult then return true end
+    local unitOK, unitResult = pcall(CheckInteractDistance, unit, 1)
+    if unitOK then return not not unitResult end
+    return guidOK and not not guidResult
+end
+
+local function CanInspectGroupUnit(unit, guid)
+    if not guid or not UnitExists(unit) or type(CanInspect) ~= "function" then return false end
+    if not IsWithinInspectRange(unit, guid) then return false end
+    local unitOK, unitResult = pcall(CanInspect, unit)
+    if unitOK and unitResult then return true, unit end
+    local guidOK, guidResult = pcall(CanInspect, guid)
+    if guidOK and guidResult then return true, guid end
+    return false
+end
+
 local function RequiredItemsInContext(instanceID, encounterID)
     local required = {}
     encounterID = encounterID or currentEncounterID
@@ -340,6 +360,28 @@ local function AllRequiredItems()
         if CategoryForItem(itemID) then required[itemID] = rule end
     end
     return required
+end
+
+local function HasResolvedInspection(guid, requiredItems)
+    if not guid then return false end
+    for itemID in pairs(requiredItems) do
+        local state = inspectStates[itemID] and inspectStates[itemID][guid]
+        if state ~= "equipped" and state ~= "missing" then return false end
+    end
+    return true
+end
+
+local function GetNewInspectableGroupUnits(requiredItems)
+    local units = {}
+    for _, unit in ipairs(UnitTokens()) do
+        if unit ~= "player" then
+            local guid = UnitGUID(unit)
+            if not HasResolvedInspection(guid, requiredItems) and CanInspectGroupUnit(unit, guid) then
+                units[#units + 1] = { unit = unit }
+            end
+        end
+    end
+    return units
 end
 
 local function SetGroupStatuses(alerts)
@@ -725,6 +767,10 @@ local function AnnounceContext(instanceID, encounterID)
 end
 
 local function FinishInspection(instanceID)
+    local inspectionTime = GetTime()
+    for itemID in pairs(activeInspectionItems) do
+        lastGroupInspectionAtByItem[itemID] = inspectionTime
+    end
     local manualTarget = pendingManualAnnouncement
     local required = manualTarget and activeInspectionItems or RequiredItemsInContext(instanceID)
     for itemID in pairs(required) do
@@ -772,21 +818,8 @@ local function RunInspectQueue(generation, instanceID)
     end
     local unit = entry.unit
     local guid = UnitGUID(unit)
-    local canInspect = false
-    local inspectTarget = unit
-    if guid and type(CanInspect) == "function" then
-        -- Match Blizzard's inspect UI: pass the party/raid unit token first.
-        local canInspectOK, result = pcall(CanInspect, unit)
-        canInspect = canInspectOK and not not result
-        if not canInspect then
-            -- Keep compatibility with builds exposing the GUID-based signature.
-            local guidCheckOK, guidResult = pcall(CanInspect, guid)
-            if guidCheckOK and guidResult then
-                canInspect = true
-                inspectTarget = guid
-            end
-        end
-    end
+    local canInspect, inspectTarget = false, unit
+    if not InCombatLockdown() then canInspect, inspectTarget = CanInspectGroupUnit(unit, guid) end
     if InCombatLockdown() or not guid or not UnitExists(unit) or not canInspect then
         for itemID in pairs(activeInspectionItems) do inspectStates[itemID][guid or unit] = "unknown" end
         C_Timer.After(1, function() RunInspectQueue(generation, instanceID) end)
@@ -836,22 +869,39 @@ local function RunInspectQueue(generation, instanceID)
     end)
 end
 
-local function BeginGroupScan(instanceID, forceManual)
+local function BeginGroupScan(instanceID, forceManual, targetUnits, preserveStates, requiredItemsOverride)
     if Settings().enabled == false or InCombatLockdown() then return end
+    local required = requiredItemsOverride or (forceManual and AllRequiredItems() or RequiredItemsInInstance(instanceID))
+    if (not forceManual and not Settings().groupCheck) or not IsInGroup() or not next(required) then return end
+
     scanGeneration = scanGeneration + 1
     inspectRequestToken = inspectRequestToken + 1
     local generation = scanGeneration
     pendingManualGroupScan = forceManual == true
     if inspectListener then inspectListener:UnregisterAllEvents() end
     pendingInspects = {}
-    inspectStates = {}
+    if not preserveStates then
+        if forceManual then
+            inspectStates = {}
+            lastGroupInspectionAtByItem = {}
+        else
+            for itemID in pairs(required) do
+                inspectStates[itemID] = {}
+                lastGroupInspectionAtByItem[itemID] = nil
+            end
+        end
+    end
     if lastInspectionInstance ~= instanceID then lastAnnouncedMissing = {}; lastInspectionInstance = instanceID end
-    local required = forceManual and AllRequiredItems() or RequiredItemsInInstance(instanceID)
     activeInspectionItems = required
-    if (not forceManual and not Settings().groupCheck) or not IsInGroup() or not next(required) then return end
-    for itemID in pairs(required) do inspectStates[itemID] = {} end
-    for _, unit in ipairs(UnitTokens()) do
-        if unit ~= "player" then pendingInspects[#pendingInspects + 1] = { unit = unit } end
+    for itemID in pairs(required) do
+        if not inspectStates[itemID] then inspectStates[itemID] = {} end
+    end
+    if targetUnits then
+        pendingInspects = targetUnits
+    else
+        for _, unit in ipairs(UnitTokens()) do
+            if unit ~= "player" then pendingInspects[#pendingInspects + 1] = { unit = unit } end
+        end
     end
     RunInspectQueue(generation, instanceID)
 end
@@ -919,8 +969,21 @@ function module:AnnounceItem(itemID)
         ns:Print(ns.locale.ER_GROUP_SCAN_COMBAT)
         return false
     end
+
+    local requiredForItem = { [itemID] = RAID_REQUIREMENTS[itemID] }
+    local lastInspectionAt = lastGroupInspectionAtByItem[itemID]
+    local recentInspection = lastInspectionAt and (GetTime() - lastInspectionAt) < 60
+    local newInspectableUnits
+    if not recentInspection and lastInspectionAt then
+        newInspectableUnits = GetNewInspectableGroupUnits(requiredForItem)
+    end
+    if recentInspection or (lastInspectionAt and #newInspectableUnits == 0) then
+        ns:Print(ns.locale.ER_GROUP_CACHED_RESULTS)
+        return SendAnnouncement(itemID, ConfirmedMissing(itemID, inspectStates[itemID] or {}), true)
+    end
+
     pendingManualAnnouncement = itemID
-    BeginGroupScan(instanceID, true)
+    BeginGroupScan(instanceID, true, newInspectableUnits, lastInspectionAt ~= nil, requiredForItem)
     ns:Print(ns.locale.ER_MANUAL_SCAN_STARTED)
     return true
 end
