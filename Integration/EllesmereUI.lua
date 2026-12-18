@@ -852,7 +852,39 @@ local function BuildKinkFeet(_, parent, yOffset)
     button:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
     button:SetText(ns.locale.KINK_FEET_TOGGLE)
     button:SetScript("OnClick", function() kinkFeet:Toggle() end)
-    return math.abs(y - 36)
+    y = y - 40
+
+    _, height = W:SectionHeader(parent, ns.locale.KINK_FEET_MODEL_CONTROLS, y)
+    y = y - height
+    local settings = function() return ns:GetModuleSettings("KinkFeet") end
+
+    _, height = W:Slider(parent, ns.locale.KINK_FEET_SCALE, y, 0.25, 5, 0.05,
+        function() return settings().scale or 1 end,
+        function(value) kinkFeet:SetModelScale(value) end)
+    y = y - height
+
+    local axes = {
+        { key = "x", label = ns.locale.KINK_FEET_POSITION_X, default = 2 },
+        { key = "y", label = ns.locale.KINK_FEET_POSITION_Y, default = 0 },
+        { key = "z", label = ns.locale.KINK_FEET_POSITION_Z, default = 0 },
+    }
+    for _, axis in ipairs(axes) do
+        local axisKey, axisLabel, axisDefault = axis.key, axis.label, axis.default
+        _, height = W:Slider(parent, axisLabel, y, -10, 10, 0.1,
+            function()
+                local position = settings().position or {}
+                return position[axisKey] or axisDefault
+            end,
+            function(value) kinkFeet:SetModelPosition(axisKey, value) end)
+        y = y - height
+    end
+
+    local hint = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
+    hint:SetWidth(600)
+    hint:SetJustifyH("LEFT")
+    hint:SetText(ns.locale.KINK_FEET_POSITION_HINT)
+    return math.abs(y - 28)
 end
 
 local function RegisterToolboxPlugin()
