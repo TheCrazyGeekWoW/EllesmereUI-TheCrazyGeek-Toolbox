@@ -222,7 +222,7 @@ local function BuildGeneral(_, parent, yOffset)
     local y = yOffset
     local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_MODULES, y)
     y = y - height
-    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio", "EquipmentReminder" }) do
+    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio", "EquipmentReminder", "KinkFeet" }) do
         y = AddModuleToggle(parent, moduleName, y)
     end
 
@@ -828,6 +828,33 @@ local function BuildPhotoStudio(_, parent, yOffset)
     return math.abs(y - 34)
 end
 
+local function BuildKinkFeet(_, parent, yOffset)
+    local W = GetWidgets()
+    local kinkFeet = ns.modules.KinkFeet
+    local y = yOffset
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
+    y = y - height
+
+    _, height = W:Toggle(parent, kinkFeet.title, y,
+        function() return ns:GetModuleSettings("KinkFeet").enabled end,
+        function(value) ns:SetModuleEnabled("KinkFeet", value) end)
+    y = y - height
+
+    local description = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    description:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
+    description:SetWidth(600)
+    description:SetJustifyH("LEFT")
+    description:SetText(ns.locale.KINK_FEET_DESCRIPTION)
+    y = y - 42
+
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(220, 26)
+    button:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
+    button:SetText(ns.locale.KINK_FEET_TOGGLE)
+    button:SetScript("OnClick", function() kinkFeet:Toggle() end)
+    return math.abs(y - 36)
+end
+
 local function RegisterToolboxPlugin()
     if type(EllesmereUI) ~= "table" or type(EllesmereUI.RegisterPlugin) ~= "function" then
         return false
@@ -897,6 +924,13 @@ local function RegisterToolboxPlugin()
             description = headerDescription,
             pages = { ns.modules.EquipmentReminder.title },
             buildPage = BuildEquipmentReminder,
+        },
+        {
+            key = "KinkFeet",
+            title = ns.modules.KinkFeet.title,
+            description = headerDescription,
+            pages = { ns.modules.KinkFeet.title },
+            buildPage = BuildKinkFeet,
         },
     },
     })

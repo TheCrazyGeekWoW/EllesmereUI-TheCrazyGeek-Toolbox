@@ -2,7 +2,7 @@
 ## Title: EllesmereUI TheCrazyGeek Toolbox
 ## Notes: Standalone toolbox; Equipment Reminder is a beta feature.
 ## Author: TheCrazyGeek
-## Version: 1.1.0-beta.16
+## Version: 1.1.0-beta.17
 ## IconTexture: Interface\AddOns\EllesmereUITheCrazyGeekToolbox\Media\EUTGT_Icon.tga
 ## SavedVariables: EUTGTDB
 ## OptionalDeps: EllesmereUI, EllesmereUIDataBars, EllesmereUIChat
@@ -19,6 +19,7 @@ Modules\AdvancedWorldMap\Module.lua
 Modules\WarModeStatus\Module.lua
 Modules\CollectionTracker\Module.lua
 Modules\MountPetPhotoStudio\Module.lua
+Modules\KinkFeet\Module.lua
 Modules\EquipmentReminder\ItemCatalog.lua
 Modules\EquipmentReminder\Module.lua
 Integration\EllesmereUI.lua
