@@ -8,19 +8,61 @@ local module = {
     defaults = {
         enabled = true,
         scale = 1,
-        position = { x = 2, y = 0, z = 0 },
+        position = { horizontal = 0, vertical = 0, depth = 0 },
     },
 }
 
 local scene
 local actor
 
+local function GetCameraAxes()
+    local rightX, rightY, rightZ = 1, 0, 0
+    local upX, upY, upZ = 0, 1, 0
+    local forwardX, forwardY, forwardZ = 0, 0, -1
+    if scene then
+        if type(scene.GetCameraRight) == "function" then
+            local x, y, z = scene:GetCameraRight()
+            if x and y and z and (x ~= 0 or y ~= 0 or z ~= 0) then rightX, rightY, rightZ = x, y, z end
+        end
+        if type(scene.GetCameraUp) == "function" then
+            local x, y, z = scene:GetCameraUp()
+            if x and y and z and (x ~= 0 or y ~= 0 or z ~= 0) then upX, upY, upZ = x, y, z end
+        end
+        if type(scene.GetCameraForward) == "function" then
+            local x, y, z = scene:GetCameraForward()
+            if x and y and z and (x ~= 0 or y ~= 0 or z ~= 0) then forwardX, forwardY, forwardZ = x, y, z end
+        end
+    end
+    return rightX, rightY, rightZ, upX, upY, upZ, forwardX, forwardY, forwardZ
+end
+
 local function ApplyActorSettings()
     if not actor then return end
     local settings = ns:GetModuleSettings("KinkFeet")
     local position = settings.position or {}
-    actor:SetScale(settings.scale or 1)
-    actor:SetPosition(position.x or 2, position.y or 0, position.z or 0)
+    local scale = settings.scale or 1
+    local modelScaleApplied = false
+    if type(actor.SetModelScale) == "function" then
+        actor:SetModelScale(scale)
+        modelScaleApplied = true
+    else
+        -- SetScale changes the actor region. Use camera depth for visible model zoom
+        -- when this client does not expose Model:SetModelScale on ModelSceneActor.
+        actor:SetScale(1)
+    end
+
+    local horizontal = (position.horizontal or 0) * 0.05
+    local vertical = (position.vertical or 0) * 0.05
+    local depth = (position.depth or 0) * 0.05
+    if not modelScaleApplied then
+        depth = depth + (scale - 1) * 0.25
+    end
+    local rightX, rightY, rightZ, upX, upY, upZ, forwardX, forwardY, forwardZ = GetCameraAxes()
+    actor:SetPosition(
+        2 + horizontal * rightX + vertical * upX - depth * forwardX,
+        horizontal * rightY + vertical * upY - depth * forwardY,
+        horizontal * rightZ + vertical * upZ - depth * forwardZ
+    )
 end
 
 local function CreateScene()
@@ -29,6 +71,7 @@ local function CreateScene()
     scene:SetSize(512, 512)
 
     actor = scene:CreateActor()
+    actor:SetScript("OnModelLoaded", ApplyActorSettings)
     actor:SetModelByFileID(MODEL_FILE_ID)
     actor:SetAnimation(ANIMATION_ID)
     ApplyActorSettings()
@@ -74,10 +117,17 @@ function module:SetModelScale(scale)
 end
 
 function module:SetModelPosition(axis, value)
-    if axis ~= "x" and axis ~= "y" and axis ~= "z" then return end
+    if axis ~= "horizontal" and axis ~= "vertical" and axis ~= "depth" then return end
     local settings = ns:GetModuleSettings("KinkFeet")
-    settings.position = settings.position or { x = 2, y = 0, z = 0 }
+    settings.position = settings.position or { horizontal = 0, vertical = 0, depth = 0 }
     settings.position[axis] = math.floor(math.max(-10, math.min(10, tonumber(value) or 0)) * 10 + 0.5) / 10
+    ApplyActorSettings()
+end
+
+function module:ResetModelTransform()
+    local settings = ns:GetModuleSettings("KinkFeet")
+    settings.scale = 1
+    settings.position = { horizontal = 0, vertical = 0, depth = 0 }
     ApplyActorSettings()
 end
 

@@ -109,7 +109,7 @@ An earned achievement is shown in a card at the bottom center with its icon, nam
 
 ### Kink feet
 
-Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene anchored at the top of the screen. It creates an actor with model file ID `5159886` and plays animation `1138`. The EllesmereUI settings page has persistent controls for actor scale (0.25–5) and position: X (horizontal), Y (vertical), and Z (depth), each from −10 to 10. Defaults reproduce the macro's scale of 1 and position `(2, 0, 0)`. The scene starts hidden when the addon loads. Toggle it with `/eutgt kinkfeet` or the button on its EllesmereUI settings page; the module can also be disabled from the Toolbox's General page. The actor uses `ModelSceneActorBase:SetScale` and `SetPosition`.
+Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene anchored at the top of the screen. It creates an actor with model file ID `5159886` and plays animation `1138`. The EllesmereUI settings page has persistent controls for model scale (0.25–5) and camera-relative horizontal, vertical, and depth offsets (−10 to 10); a reset button restores the macro's default scale and position. The scene starts hidden when the addon loads. Toggle it with `/eutgt kinkfeet` or the button on its EllesmereUI settings page; the module can also be disabled from the Toolbox's General page. Model scale uses `Model:SetModelScale` when exposed by the actor, with camera-depth zoom as a fallback. Screen-relative offsets are translated through the ModelScene camera's right, up, and forward vectors before applying `ModelSceneActorBase:SetPosition`.
 
 ## Architecture
 

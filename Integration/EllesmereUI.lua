@@ -864,9 +864,9 @@ local function BuildKinkFeet(_, parent, yOffset)
     y = y - height
 
     local axes = {
-        { key = "x", label = ns.locale.KINK_FEET_POSITION_X, default = 2 },
-        { key = "y", label = ns.locale.KINK_FEET_POSITION_Y, default = 0 },
-        { key = "z", label = ns.locale.KINK_FEET_POSITION_Z, default = 0 },
+        { key = "horizontal", label = ns.locale.KINK_FEET_POSITION_X, default = 0 },
+        { key = "vertical", label = ns.locale.KINK_FEET_POSITION_Y, default = 0 },
+        { key = "depth", label = ns.locale.KINK_FEET_POSITION_Z, default = 0 },
     }
     for _, axis in ipairs(axes) do
         local axisKey, axisLabel, axisDefault = axis.key, axis.label, axis.default
@@ -884,7 +884,13 @@ local function BuildKinkFeet(_, parent, yOffset)
     hint:SetWidth(600)
     hint:SetJustifyH("LEFT")
     hint:SetText(ns.locale.KINK_FEET_POSITION_HINT)
-    return math.abs(y - 28)
+    y = y - 28
+
+    _, height = W:Button(parent, ns.locale.KINK_FEET_RESET, y, function()
+        kinkFeet:ResetModelTransform()
+    end)
+    y = y - height
+    return math.abs(y)
 end
 
 local function RegisterToolboxPlugin()
