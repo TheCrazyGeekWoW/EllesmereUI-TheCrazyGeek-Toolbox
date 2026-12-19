@@ -128,21 +128,61 @@ AddWindowBorderOptions = function(parent, y, window, settings)
     return y
 end
 
-local function AddChatCommandHelp(parent, y, moduleName, featureHelp)
+local function AddChatCommandHelp(parent, y, moduleName, featureCommands)
     local W = GetWidgets()
     local _, height = W:SectionHeader(parent, ns.locale.CHAT_COMMANDS_HEADER, y)
     y = y - height
 
-    local help = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    help:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
-    help:SetWidth(math.max(200, parent:GetWidth() - 32))
-    help:SetJustifyH("LEFT")
-    help:SetJustifyV("TOP")
-    help:SetWordWrap(true)
-    help:SetSpacing(2)
-    local commonText = string.format(ns.locale.CHAT_COMMANDS_COMMON, moduleName, moduleName)
-    help:SetText(featureHelp and (commonText .. " " .. featureHelp) or commonText)
-    return y - math.max(20, help:GetStringHeight()) - 16
+    local contentWidth = math.max(420, parent:GetWidth() - 24)
+    local commandWidth = math.min(250, math.max(190, math.floor(contentWidth * 0.38)))
+    local actionWidth = math.max(180, contentWidth - commandWidth - 16)
+    local commandX = 12
+    local actionX = commandX + commandWidth + 16
+
+    local commandHeader = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    commandHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", commandX, y - 4)
+    commandHeader:SetText(ns.locale.CHAT_COMMANDS_COMMAND_COLUMN)
+    local actionHeader = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    actionHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", actionX, y - 4)
+    actionHeader:SetText(ns.locale.CHAT_COMMANDS_ACTION_COLUMN)
+    y = y - 23
+
+    local rows = {
+        { "/eutgt on " .. moduleName, ns.locale.CHAT_COMMANDS_ENABLE },
+        { "/eutgt off " .. moduleName, ns.locale.CHAT_COMMANDS_DISABLE },
+        { "/eutgt list", ns.locale.CHAT_COMMANDS_LIST },
+        { "/eutgt options", ns.locale.CHAT_COMMANDS_OPEN_SETTINGS },
+        { "/eutgtui", ns.locale.CHAT_COMMANDS_OPEN_SETTINGS_DIRECT },
+    }
+    for _, row in ipairs(featureCommands or {}) do
+        rows[#rows + 1] = row
+    end
+
+    for index, row in ipairs(rows) do
+        local command = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        command:SetPoint("TOPLEFT", parent, "TOPLEFT", commandX, y - 3)
+        command:SetWidth(commandWidth)
+        command:SetJustifyH("LEFT")
+        command:SetWordWrap(true)
+        command:SetText(row[1])
+
+        local action = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        action:SetPoint("TOPLEFT", parent, "TOPLEFT", actionX, y - 3)
+        action:SetWidth(actionWidth)
+        action:SetJustifyH("LEFT")
+        action:SetWordWrap(true)
+        action:SetText(row[2])
+
+        local rowHeight = math.max(18, command:GetStringHeight(), action:GetStringHeight())
+        if index % 2 == 0 then
+            local background = parent:CreateTexture(nil, "BACKGROUND")
+            background:SetColorTexture(1, 1, 1, 0.025)
+            background:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
+            background:SetSize(contentWidth, rowHeight + 4)
+        end
+        y = y - rowHeight - 8
+    end
+    return y - 10
 end
 
 local function AddCollectionTextColor(parent, y, tracker, settings, key, label)
@@ -427,7 +467,9 @@ local function BuildEquipmentReminder(_, parent, yOffset)
         reminder:SetItemEnabled(itemID, enabled)
     end)
     y = y - 72
-    y = AddChatCommandHelp(parent, y, "EquipmentReminder", ns.locale.CHAT_COMMANDS_EQUIPMENT_REMINDER)
+    y = AddChatCommandHelp(parent, y, "EquipmentReminder", {
+        { "/eutgt equipment announce", ns.locale.CHAT_COMMANDS_EQUIPMENT_REMINDER },
+    })
     return math.abs(y - 30)
 end
 
@@ -489,7 +531,10 @@ local function BuildHealthPourcent(_, parent, yOffset)
 
     y = AddWindowAppearanceOptions(parent, y, health, settings, "thresholds", true)
 
-    y = AddChatCommandHelp(parent, y, "HealthPourcent", ns.locale.CHAT_COMMANDS_HEALTH)
+    y = AddChatCommandHelp(parent, y, "HealthPourcent", {
+        { "/eutgt healthframe on|off", ns.locale.CHAT_COMMANDS_HEALTH_FRAME },
+        { "/eutgt healthbold on|off", ns.locale.CHAT_COMMANDS_HEALTH_BOLD },
+    })
     return math.abs(y)
 end
 
@@ -603,7 +648,9 @@ local function BuildWarmode(_, parent, yOffset)
 
     y = AddWindowAppearanceOptions(parent, y, warmode, settings, "status", false)
 
-    y = AddChatCommandHelp(parent, y, "WarModeStatus", ns.locale.CHAT_COMMANDS_WARMODE)
+    y = AddChatCommandHelp(parent, y, "WarModeStatus", {
+        { "/eutgt locksize on|off", ns.locale.CHAT_COMMANDS_WARMODE_LOCK_SIZE },
+    })
     return math.abs(y)
 end
 
@@ -849,7 +896,9 @@ local function BuildPhotoStudio(_, parent, yOffset)
     openButton:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
     openButton:SetText(ns.locale.PHOTO_STUDIO_OPEN)
     openButton:SetScript("OnClick", function() studio:Open() end)
-    y = AddChatCommandHelp(parent, y - 34, "MountPetPhotoStudio", ns.locale.CHAT_COMMANDS_PHOTO_STUDIO)
+    y = AddChatCommandHelp(parent, y - 34, "MountPetPhotoStudio", {
+        { "/eutgt photo", ns.locale.CHAT_COMMANDS_PHOTO_STUDIO },
+    })
     return math.abs(y)
 end
 
@@ -923,7 +972,10 @@ local function BuildKinkFeet(_, parent, yOffset)
         end
     end)
     y = y - height
-    y = AddChatCommandHelp(parent, y, "KinkFeet", ns.locale.CHAT_COMMANDS_NAUGHTY_FEET)
+    y = AddChatCommandHelp(parent, y, "KinkFeet", {
+        { "/eutgt naughtyfeet", ns.locale.CHAT_COMMANDS_NAUGHTY_FEET },
+        { "/eutgt kinkfeet", ns.locale.CHAT_COMMANDS_NAUGHTY_FEET_ALIAS },
+    })
     return math.abs(y)
 end
 
