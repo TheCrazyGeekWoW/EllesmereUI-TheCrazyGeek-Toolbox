@@ -128,6 +128,23 @@ AddWindowBorderOptions = function(parent, y, window, settings)
     return y
 end
 
+local function AddChatCommandHelp(parent, y, moduleName, featureHelp)
+    local W = GetWidgets()
+    local _, height = W:SectionHeader(parent, ns.locale.CHAT_COMMANDS_HEADER, y)
+    y = y - height
+
+    local help = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    help:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
+    help:SetWidth(math.max(200, parent:GetWidth() - 32))
+    help:SetJustifyH("LEFT")
+    help:SetJustifyV("TOP")
+    help:SetWordWrap(true)
+    help:SetSpacing(2)
+    local commonText = string.format(ns.locale.CHAT_COMMANDS_COMMON, moduleName, moduleName)
+    help:SetText(featureHelp and (commonText .. " " .. featureHelp) or commonText)
+    return y - math.max(20, help:GetStringHeight()) - 16
+end
+
 local function AddCollectionTextColor(parent, y, tracker, settings, key, label)
     local W = GetWidgets()
     local modes = {
@@ -410,6 +427,7 @@ local function BuildEquipmentReminder(_, parent, yOffset)
         reminder:SetItemEnabled(itemID, enabled)
     end)
     y = y - 72
+    y = AddChatCommandHelp(parent, y, "EquipmentReminder", ns.locale.CHAT_COMMANDS_EQUIPMENT_REMINDER)
     return math.abs(y - 30)
 end
 
@@ -471,6 +489,7 @@ local function BuildHealthPourcent(_, parent, yOffset)
 
     y = AddWindowAppearanceOptions(parent, y, health, settings, "thresholds", true)
 
+    y = AddChatCommandHelp(parent, y, "HealthPourcent", ns.locale.CHAT_COMMANDS_HEALTH)
     return math.abs(y)
 end
 
@@ -510,6 +529,7 @@ local function BuildAdvancedWorldMap(_, parent, yOffset)
             map:SetMapSize(size.width or (_G.WorldMapFrame and _G.WorldMapFrame:GetWidth()) or 1000, value)
         end)
     y = y - height
+    y = AddChatCommandHelp(parent, y, "AdvancedWorldMap")
     return math.abs(y)
 end
 
@@ -583,6 +603,7 @@ local function BuildWarmode(_, parent, yOffset)
 
     y = AddWindowAppearanceOptions(parent, y, warmode, settings, "status", false)
 
+    y = AddChatCommandHelp(parent, y, "WarModeStatus", ns.locale.CHAT_COMMANDS_WARMODE)
     return math.abs(y)
 end
 
@@ -674,6 +695,7 @@ local function BuildCollectionTracker(_, parent, yOffset)
 
     y = BuildCollectionAppearance(parent, y, tracker, settings)
 
+    y = AddChatCommandHelp(parent, y, "CollectionTracker")
     return math.abs(y)
 end
 
@@ -827,7 +849,8 @@ local function BuildPhotoStudio(_, parent, yOffset)
     openButton:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
     openButton:SetText(ns.locale.PHOTO_STUDIO_OPEN)
     openButton:SetScript("OnClick", function() studio:Open() end)
-    return math.abs(y - 34)
+    y = AddChatCommandHelp(parent, y - 34, "MountPetPhotoStudio", ns.locale.CHAT_COMMANDS_PHOTO_STUDIO)
+    return math.abs(y)
 end
 
 local function BuildKinkFeet(_, parent, yOffset)
@@ -900,6 +923,7 @@ local function BuildKinkFeet(_, parent, yOffset)
         end
     end)
     y = y - height
+    y = AddChatCommandHelp(parent, y, "KinkFeet", ns.locale.CHAT_COMMANDS_NAUGHTY_FEET)
     return math.abs(y)
 end
 
