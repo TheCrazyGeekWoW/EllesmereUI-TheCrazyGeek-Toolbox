@@ -11,9 +11,9 @@ An independent World of Warcraft Retail addon by TheCrazyGeek. EllesmereUI integ
 
 [X (Twitter)](https://x.com/TheCrazyGeekWoW) · [Instagram](https://www.instagram.com/thecrazygeektv/) · [TikTok](https://www.tiktok.com/@thecrazygeektv) · [Snapchat](https://www.snapchat.com/@thecrazygeektv)
 
-## Stable release 1.0.0
+## Beta branch 1.1.0-beta.19
 
-This is the stable release of the five established Toolbox modules: Health Pourcent, Advanced World Map, Warmode, Collection Tracker, and Photo Studio. The `beta/equipment-reminder` branch is version **1.1.0-beta.2** and adds a separate beta feature without changing the Stable release on `main`.
+This branch includes the five established Toolbox modules and the **Equipment Reminder** beta feature. Equipment Reminder is loaded from `Modules/EquipmentReminder/ItemCatalog.lua` and `Modules/EquipmentReminder/Module.lua`, is listed in the addon `.toc`, and can be enabled in the Toolbox settings or with `/eutgt on EquipmentReminder`. The `main` branch remains the separate stable release and does not include this beta feature.
 
 ## Official roadmap
 
