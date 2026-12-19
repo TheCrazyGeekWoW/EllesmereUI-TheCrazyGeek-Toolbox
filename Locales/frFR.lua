@@ -25,7 +25,6 @@ ns.locale.CHAT_COMMANDS_WARMODE_LOCK_SIZE = "Verrouille ou déverrouille la tail
 ns.locale.CHAT_COMMANDS_PHOTO_STUDIO = "Ouvre ou masque la fenêtre Studio photo"
 ns.locale.CHAT_COMMANDS_EQUIPMENT_REMINDER = "Annonce les équipements de groupe confirmés manquants, si possible et hors combat"
 ns.locale.CHAT_COMMANDS_NAUGHTY_FEET = "Affiche ou masque le modèle"
-ns.locale.CHAT_COMMANDS_NAUGHTY_FEET_ALIAS = "Ancien alias de la commande Naughty feet"
 ns.locale.MODULE_HEALTH_PERCENT = "Health Pourcent"
 ns.locale.MODULE_ADVANCED_WORLD_MAP = "Advanced World Map"
 ns.locale.MODULE_WAR_MODE_STATUS = "Warmode"

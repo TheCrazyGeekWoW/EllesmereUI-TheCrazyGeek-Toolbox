@@ -974,7 +974,6 @@ local function BuildKinkFeet(_, parent, yOffset)
     y = y - height
     y = AddChatCommandHelp(parent, y, "KinkFeet", {
         { "/eutgt naughtyfeet", ns.locale.CHAT_COMMANDS_NAUGHTY_FEET },
-        { "/eutgt kinkfeet", ns.locale.CHAT_COMMANDS_NAUGHTY_FEET_ALIAS },
     })
     return math.abs(y)
 end

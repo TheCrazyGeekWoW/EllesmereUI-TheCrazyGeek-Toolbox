@@ -22,7 +22,6 @@ ns.locale = {
     CHAT_COMMANDS_PHOTO_STUDIO = "Open or hide the Studio photo window",
     CHAT_COMMANDS_EQUIPMENT_REMINDER = "Announce confirmed missing group equipment when available and out of combat",
     CHAT_COMMANDS_NAUGHTY_FEET = "Show or hide the model",
-    CHAT_COMMANDS_NAUGHTY_FEET_ALIAS = "Legacy alias for the Naughty feet command",
     MODULE_HEALTH_PERCENT = "Health Pourcent",
     MODULE_ADVANCED_WORLD_MAP = "Advanced World Map",
     MODULE_WAR_MODE_STATUS = "Warmode",
