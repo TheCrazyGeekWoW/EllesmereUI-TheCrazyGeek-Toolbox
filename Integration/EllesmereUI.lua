@@ -888,6 +888,14 @@ local function BuildKinkFeet(_, parent, yOffset)
 
     _, height = W:Button(parent, ns.locale.KINK_FEET_RESET, y, function()
         kinkFeet:ResetModelTransform()
+        local eui = EllesmereUI
+        if type(eui) == "table" and type(eui.GetPluginModuleKey) == "function"
+            and type(eui.GetActiveModule) == "function" and type(eui.RefreshPage) == "function" then
+            local moduleKey = eui.GetPluginModuleKey("EllesmereUITheCrazyGeekToolbox", "KinkFeet")
+            if moduleKey and eui:GetActiveModule() == moduleKey then
+                eui:RefreshPage(true)
+            end
+        end
     end)
     y = y - height
     return math.abs(y)
