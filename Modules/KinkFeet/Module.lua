@@ -36,26 +36,32 @@ local function GetCameraAxes()
     return rightX, rightY, rightZ, upX, upY, upZ, forwardX, forwardY, forwardZ
 end
 
-local function ApplyActorSettings()
+local function ApplyActorSettings(applyScale)
     if not actor then return end
     local settings = ns:GetModuleSettings("KinkFeet")
     local position = settings.position or {}
     local scale = settings.scale or 1
     local modelScaleApplied = false
-    if type(actor.SetModelScale) == "function" then
-        actor:SetModelScale(scale)
-        modelScaleApplied = true
-    else
-        -- SetScale changes the actor region. Use camera depth for visible model zoom
-        -- when this client does not expose Model:SetModelScale on ModelSceneActor.
-        actor:SetScale(1)
+    if applyScale or scale ~= 1 then
+        if type(actor.SetModelScale) == "function" then
+            actor:SetModelScale(scale)
+            modelScaleApplied = true
+        else
+            -- SetScale changes the actor region. Use camera depth for visible model zoom
+            -- when this client does not expose Model:SetModelScale on ModelSceneActor.
+            actor:SetScale(1)
+        end
     end
 
     local horizontal = (position.horizontal or 0) * 0.05
     local vertical = (position.vertical or 0) * 0.05
     local depth = (position.depth or 0) * 0.05
-    if not modelScaleApplied then
+    if scale ~= 1 and not modelScaleApplied then
         depth = depth + (scale - 1) * 0.25
+    end
+    if horizontal == 0 and vertical == 0 and depth == 0 then
+        actor:SetPosition(2, 0, 0)
+        return
     end
     local rightX, rightY, rightZ, upX, upY, upZ, forwardX, forwardY, forwardZ = GetCameraAxes()
     actor:SetPosition(
@@ -69,20 +75,28 @@ local function CreateScene()
     scene = CreateFrame("ModelScene", "EUTGTKinkFeetScene", UIParent)
     scene:SetPoint("TOP")
     scene:SetSize(512, 512)
+    scene:Show()
 
     actor = scene:CreateActor()
-    actor:SetScript("OnModelLoaded", ApplyActorSettings)
     actor:SetModelByFileID(MODEL_FILE_ID)
     actor:SetAnimation(ANIMATION_ID)
-    ApplyActorSettings()
-    scene:Hide()
+    actor:SetPosition(2, 0, 0)
+
+    local settings = ns:GetModuleSettings("KinkFeet")
+    local position = settings.position or {}
+    if settings.scale ~= 1 or (position.horizontal or 0) ~= 0
+        or (position.vertical or 0) ~= 0 or (position.depth or 0) ~= 0 then
+        C_Timer.After(0.2, function()
+            if scene and actor and scene:IsShown() then
+                ApplyActorSettings(true)
+            end
+        end)
+    end
 end
 
 function module:Enable()
-    if not scene then
-        CreateScene()
-    end
-    scene:Hide()
+    -- Create the ModelScene only when requested, already visible, so the model
+    -- begins loading in the same conditions as the tested macro.
 end
 
 function module:Disable()
@@ -99,6 +113,8 @@ function module:Toggle()
     end
     if not scene then
         CreateScene()
+        ns:Print(ns.locale.NAUGHTY_FEET_SHOWN)
+        return
     end
 
     if scene:IsShown() then
@@ -108,6 +124,7 @@ function module:Toggle()
         actor:SetAnimation(ANIMATION_ID)
         actor:Show()
         scene:Show()
+        ApplyActorSettings(false)
         ns:Print(ns.locale.NAUGHTY_FEET_SHOWN)
     end
 end
@@ -116,7 +133,7 @@ function module:SetModelScale(scale)
     scale = math.max(0.25, math.min(5, tonumber(scale) or 1))
     scale = math.floor(scale * 100 + 0.5) / 100
     ns:GetModuleSettings("KinkFeet").scale = scale
-    ApplyActorSettings()
+    ApplyActorSettings(true)
 end
 
 function module:SetModelPosition(axis, value)
@@ -124,14 +141,14 @@ function module:SetModelPosition(axis, value)
     local settings = ns:GetModuleSettings("KinkFeet")
     settings.position = settings.position or { horizontal = 0, vertical = 0, depth = 0 }
     settings.position[axis] = math.floor(math.max(-10, math.min(10, tonumber(value) or 0)) * 10 + 0.5) / 10
-    ApplyActorSettings()
+    ApplyActorSettings(false)
 end
 
 function module:ResetModelTransform()
     local settings = ns:GetModuleSettings("KinkFeet")
     settings.scale = 1
     settings.position = { horizontal = 0, vertical = 0, depth = 0 }
-    ApplyActorSettings()
+    ApplyActorSettings(true)
 end
 
 ns:RegisterModule("KinkFeet", module)

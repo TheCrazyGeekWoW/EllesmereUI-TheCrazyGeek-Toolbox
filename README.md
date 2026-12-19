@@ -11,7 +11,7 @@ An independent World of Warcraft Retail addon by TheCrazyGeek. EllesmereUI integ
 
 [X (Twitter)](https://x.com/TheCrazyGeekWoW) · [Instagram](https://www.instagram.com/thecrazygeektv/) · [TikTok](https://www.tiktok.com/@thecrazygeektv) · [Snapchat](https://www.snapchat.com/@thecrazygeektv)
 
-## Beta branch 1.1.0-beta.21
+## Beta branch 1.1.0-beta.22
 
 This branch includes the five established Toolbox modules and the **Equipment Reminder** beta feature. Equipment Reminder is loaded from `Modules/EquipmentReminder/ItemCatalog.lua` and `Modules/EquipmentReminder/Module.lua`, is listed in the addon `.toc`, and can be enabled in the Toolbox settings or with `/eutgt on EquipmentReminder`. The `main` branch remains the separate stable release and does not include this beta feature.
 
@@ -109,7 +109,7 @@ An earned achievement is shown in a card at the bottom center with its icon, nam
 
 ### Naughty feet
 
-Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene anchored at the top of the screen. It creates an actor with model file ID `5159886` and plays animation `1138`. The EllesmereUI settings page has persistent controls for model scale (0.25–5) and camera-relative horizontal, vertical, and depth offsets (−10 to 10); a reset button restores the macro's default scale and position. The scene starts hidden when the addon loads. Toggle it with `/eutgt naughtyfeet` (the former `/eutgt kinkfeet` command remains as an alias) or the button on its EllesmereUI settings page; the command confirms whether the model was shown or hidden. The module can also be disabled from the Toolbox's General page. Model scale uses `Model:SetModelScale` when exposed by the actor, with camera-depth zoom as a fallback. Screen-relative offsets are translated through the ModelScene camera's right, up, and forward vectors before applying `ModelSceneActorBase:SetPosition`.
+Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene anchored at the top of the screen. It creates and shows the scene only when opened, then loads model file ID `5159886` and animation `1138` in the same order as the working macro. The EllesmereUI settings page has persistent controls for model scale (0.25–5) and camera-relative horizontal, vertical, and depth offsets (−10 to 10); a reset button restores the macro's default scale and position. Toggle it with `/eutgt naughtyfeet` (the former `/eutgt kinkfeet` command remains as an alias) or the button on its EllesmereUI settings page; the command confirms whether the model was shown or hidden. The module can also be disabled from the Toolbox's General page. Model scale uses `Model:SetModelScale` when exposed by the actor, with camera-depth zoom as a fallback. Screen-relative offsets are translated through the ModelScene camera's right, up, and forward vectors before applying `ModelSceneActorBase:SetPosition`.
 
 ## Architecture
 
