@@ -103,9 +103,12 @@ function module:Toggle()
 
     if scene:IsShown() then
         scene:Hide()
+        ns:Print(ns.locale.NAUGHTY_FEET_HIDDEN)
     else
         actor:SetAnimation(ANIMATION_ID)
+        actor:Show()
         scene:Show()
+        ns:Print(ns.locale.NAUGHTY_FEET_SHOWN)
     end
 end
 
