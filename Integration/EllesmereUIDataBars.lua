@@ -69,6 +69,8 @@ local function InitializeDataBarsIntegration()
         local categorySources = {
             { key = "Mounts", name = "TCG Toolbox: Mounts", icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
             { key = "Pets", name = "TCG Toolbox: Pets", icon = "Interface\\Icons\\INV_Pet_BattlePetTraining" },
+            { key = "Titles", name = "TCG Toolbox: Titles", icon = "Interface\\Icons\\INV_Misc_Note_06" },
+            { key = "ExaltedReputations", name = "TCG Toolbox: Exalted Reputations", icon = "Interface\\Icons\\Achievement_Reputation_08" },
         }
         local categoryDataObjects = {}
         for _, source in ipairs(categorySources) do
