@@ -548,15 +548,25 @@ local function CreateRestoreSetButton()
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button:RegisterForClicks("LeftButtonUp")
     button:SetScript("OnEnter", function(self)
-        if Settings().showTooltips == false or not self.setName then return end
+        if Settings().showTooltips == false then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(string.format(ns.locale.ER_RESTORE_SET_TITLE, self.setName))
-        GameTooltip:AddLine(ns.locale.ER_RESTORE_SET_CLICK_HINT, 0.8, 0.85, 0.9, true)
+        if self.setID and self.setName then
+            GameTooltip:SetText(string.format(ns.locale.ER_RESTORE_SET_TITLE, self.setName))
+            GameTooltip:AddLine(ns.locale.ER_RESTORE_SET_CLICK_HINT, 0.8, 0.85, 0.9, true)
+        else
+            GameTooltip:SetText(ns.locale.ER_RESTORE_SET_UNCONFIGURED)
+            GameTooltip:AddLine(ns.locale.ER_RESTORE_SET_CONFIGURE_HINT, 1, 0.65, 0.2, true)
+        end
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
     button:SetScript("OnClick", function(self, mouseButton)
         if mouseButton ~= "LeftButton" or IsShiftKeyDown() then return end
+        if not self.setID then
+            ns:Print(ns.locale.ER_RESTORE_SET_UNCONFIGURED)
+            ns:Print(ns.locale.ER_RESTORE_SET_CONFIGURE_HINT)
+            return
+        end
         if InCombatLockdown() then
             ns:Print(ns.locale.ER_RESTORE_SET_COMBAT)
             return
@@ -587,7 +597,7 @@ local function ApplyLayout(alerts)
     for itemID, alert in pairs(alerts) do ordered[#ordered + 1] = { itemID = itemID, alert = alert } end
     table.sort(ordered, function(a, b) return a.itemID < b.itemID end)
     local equipmentSet = GetRememberedEquipmentSet(false)
-    local hasRestoreButton = equipmentSet ~= nil
+    local hasRestoreButton = true
     frame:Hide()
     if settings.enabled == false or #ordered == 0 then
         if restoreSetButton then restoreSetButton:Hide() end
@@ -684,8 +694,13 @@ local function ApplyLayout(alerts)
             button:SetPoint("LEFT", frame, "LEFT", totalLength - size, 0)
         end
         button:SetSize(size, size)
-        button.icon:SetTexture(equipmentSet.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-        button.setID, button.setName = equipmentSet.id, equipmentSet.name
+        button.icon:SetTexture(equipmentSet and equipmentSet.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        button.setID, button.setName = equipmentSet and equipmentSet.id, equipmentSet and equipmentSet.name
+        if equipmentSet then
+            button:SetBackdropBorderColor(0.25, 0.75, 0.35, 1)
+        else
+            button:SetBackdropBorderColor(1, 0.55, 0.1, 1)
+        end
         button:Show()
     elseif restoreSetButton then
         restoreSetButton:Hide()
