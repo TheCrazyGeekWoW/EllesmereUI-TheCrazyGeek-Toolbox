@@ -19,15 +19,15 @@ This is the first stable release of the Toolbox. It includes the five project mo
 
 ## Official roadmap
 
-The approved roadmap contains exactly these five modules:
+The stable release includes the five established modules below. The two beta features are planned for a future stable update:
 
 1. **Health Pourcent** — initial priority.
 2. **Advanced World Map** — adaptation of ElvUI's corresponding feature for EllesmereUI.
 3. **War Mode Status** — display and interaction with War Mode state.
 4. **Collection Tracker** — counters for collected mounts, pets, and toys.
 5. **Photo Studio** — a character photo studio with a mount or pet, or without a companion, with optional information and achievement displays.
-
-No other modules are part of the roadmap.
+6. **Equipment Reminder (Soon)** — reminders for utility equipment, group equipment checks, and contextual raid requirements.
+7. **Naughty feet (Soon)** — an optional on-screen 3D display of Xal’atath’s feet, with controls for model size and position.
 
 ## Module status
 
@@ -38,6 +38,8 @@ No other modules are part of the roadmap.
 | War Mode Status | Implemented, pending in-game validation | Yes |
 | Collection Tracker | Implemented, pending in-game validation | Yes |
 | Photo Studio | Implemented, pending in-game validation | No |
+| Equipment Reminder | Soon | — |
+| Naughty feet | Soon | — |
 
 ### Health Pourcent
 
