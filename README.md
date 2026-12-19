@@ -109,6 +109,8 @@ An earned achievement is shown in a card at the bottom center with its icon, nam
 
 ### Naughty feet
 
+Naughty feet is intended for WoW players with a foot fetish who want to keep a view of Xal’atath’s feet on screen while they play. The model appears when enabled and remains visible until hidden.
+
 Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene anchored at the top of the screen. It creates and shows the scene only when opened, then loads model file ID `5159886` and animation `1138` in the same order as the working macro. The EllesmereUI settings page has persistent controls for model scale (0.25–5) and camera-relative horizontal, vertical, and depth offsets (−10 to 10); **Reset model** restores the macro's default scale and position and refreshes the sliders immediately. Toggle it with `/eutgt naughtyfeet` (the former `/eutgt kinkfeet` command remains as an alias) or the button on its EllesmereUI settings page; the command confirms whether the model was shown or hidden. The module can also be disabled from the Toolbox's General page. Model scale uses `Model:SetModelScale` when exposed by the actor, with camera-depth zoom as a fallback. Screen-relative offsets are translated through the ModelScene camera's right, up, and forward vectors before applying `ModelSceneActorBase:SetPosition`.
 
 ## Architecture
