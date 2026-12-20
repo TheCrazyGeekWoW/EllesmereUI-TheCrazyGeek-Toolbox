@@ -2,7 +2,7 @@
 ## Title: EllesmereUI TheCrazyGeek Toolbox
 ## Notes: A standalone toolbox with optional EllesmereUI integration.
 ## Author: TheCrazyGeek
-## Version: 1.1.0
+## Version: 1.1.1
 ## IconTexture: Interface\AddOns\EllesmereUITheCrazyGeekToolbox\Media\EUTGT_Icon.tga
 ## SavedVariables: EUTGTDB
 ## OptionalDeps: EllesmereUI, EllesmereUIDataBars, EllesmereUIChat

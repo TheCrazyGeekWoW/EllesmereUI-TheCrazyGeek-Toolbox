@@ -4,7 +4,7 @@ local _, ns = ...
 local GROUP_INSPECTION_ENABLED = false
 
 local CATEGORY_ORDER = {
-    "TELEPORT",
+    "TELEPORT", "PERSONAL_EQUIPMENT",
 }
 
 local module = {
@@ -25,7 +25,7 @@ local module = {
         announceRaidWarning = false,
         announcementMessage = "[Equipment Reminder] The following {count} players must equip {item}: {players}.",
         enabledCategories = {
-            RAID = false, TELEPORT = true, TELEPORT_TABARD = false, FISHING_POLE = false,
+            RAID = false, TELEPORT = true, PERSONAL_EQUIPMENT = true, TELEPORT_TABARD = false, FISHING_POLE = false,
             FISHING_ACCESSORY = false, MOVEMENT = false, FARMING = false, QUEST = false,
             ACHIEVEMENT = false, ENGINEERING = false, DISGUISE = false, SEASONAL = false, CUSTOM = false,
         },
@@ -57,6 +57,7 @@ local pendingManualGroupScan = false
 local lastCombatEncounter
 local CATEGORY_LABEL_KEYS = {
     RAID = "ER_CATEGORY_RAID", TELEPORT = "ER_CATEGORY_TELEPORT",
+    PERSONAL_EQUIPMENT = "ER_CATEGORY_PERSONAL_EQUIPMENT",
     TELEPORT_TABARD = "ER_CATEGORY_TELEPORT_TABARD", FISHING_POLE = "ER_CATEGORY_FISHING_POLE",
     FISHING_ACCESSORY = "ER_CATEGORY_FISHING_ACCESSORY", MOVEMENT = "ER_CATEGORY_MOVEMENT",
     FARMING = "ER_CATEGORY_FARMING", QUEST = "ER_CATEGORY_QUEST",

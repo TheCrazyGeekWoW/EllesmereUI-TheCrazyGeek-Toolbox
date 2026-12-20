@@ -42,6 +42,7 @@ ns.locale = {
     ER_SETTINGS_CATEGORIES = "EQUIPMENT CATEGORIES",
     ER_CATEGORY_RAID = "Raid Equipment",
     ER_CATEGORY_TELEPORT = "Teleportation Equipment",
+    ER_CATEGORY_PERSONAL_EQUIPMENT = "Personal Equipment",
     ER_CATEGORY_TELEPORT_TABARD = "Teleportation Tabards",
     ER_CATEGORY_FISHING_POLE = "Fishing Poles",
     ER_CATEGORY_FISHING_ACCESSORY = "Fishing Equipment",

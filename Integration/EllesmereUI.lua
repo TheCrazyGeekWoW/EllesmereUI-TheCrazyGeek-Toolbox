@@ -311,6 +311,10 @@ local function BuildEquipmentReminder(_, parent, yOffset)
         function() return settings().enabledCategories.TELEPORT ~= false end,
         function(value) reminder:SetCategoryEnabled("TELEPORT", value) end)
     y = y - height
+    _, height = W:Toggle(parent, ns.locale.ER_CATEGORY_PERSONAL_EQUIPMENT, y,
+        function() return settings().enabledCategories.PERSONAL_EQUIPMENT ~= false end,
+        function(value) reminder:SetCategoryEnabled("PERSONAL_EQUIPMENT", value) end)
+    y = y - height
     _, height = W:Toggle(parent, ns.locale.ER_SHOW_RESTORE_SET_BUTTON, y,
         function() return settings().showRestoreSetButton ~= false end,
         function(value) settings().showRestoreSetButton = value; reminder.Refresh() end,
