@@ -279,7 +279,7 @@ local function BuildGeneral(_, parent, yOffset)
     local y = yOffset
     local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_MODULES, y)
     y = y - height
-    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio", "KinkFeet" }) do
+    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio", "EquipmentReminder", "KinkFeet" }) do
         y = AddModuleToggle(parent, moduleName, y)
     end
 
@@ -293,6 +293,61 @@ local function BuildGeneral(_, parent, yOffset)
         y = AddSocialLink(parent, y, link[1], link[2])
     end
     return math.abs(y)
+end
+
+local function BuildEquipmentReminder(_, parent, yOffset)
+    local W = GetWidgets()
+    local y = yOffset
+    local reminder = ns.modules.EquipmentReminder
+    local settings = function() return ns:GetModuleSettings("EquipmentReminder") end
+
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
+    y = y - height
+    _, height = W:Toggle(parent, reminder.title, y,
+        function() return settings().enabled == true end,
+        function(value) ns:SetModuleEnabled("EquipmentReminder", value) end)
+    y = y - height
+    _, height = W:Toggle(parent, ns.locale.ER_CATEGORY_TELEPORT, y,
+        function() return settings().enabledCategories.TELEPORT ~= false end,
+        function(value) reminder:SetCategoryEnabled("TELEPORT", value) end)
+    y = y - height
+    _, height = W:Toggle(parent, ns.locale.ER_SHOW_RESTORE_SET_BUTTON, y,
+        function() return settings().showRestoreSetButton ~= false end,
+        function(value) settings().showRestoreSetButton = value; reminder.Refresh() end,
+        ns.locale.ER_SHOW_RESTORE_SET_BUTTON_TOOLTIP)
+    y = y - height
+    _, height = W:Toggle(parent, ns.locale.ER_SHOW_TOOLTIPS, y,
+        function() return settings().showTooltips ~= false end,
+        function(value) settings().showTooltips = value end)
+    y = y - height
+    _, height = W:Slider(parent, ns.locale.ER_ICON_SIZE, y, 24, 96, 1,
+        function() return settings().iconSize or reminder.defaults.iconSize end,
+        function(value) settings().iconSize = value; reminder.Refresh() end)
+    y = y - height
+    _, height = W:Slider(parent, ns.locale.ER_ICON_SPACING, y, 0, 24, 1,
+        function() return settings().iconSpacing or reminder.defaults.iconSpacing end,
+        function(value) settings().iconSpacing = value; reminder.Refresh() end)
+    y = y - height
+    local orientationValues = {
+        horizontal = ns.locale.ER_ORIENTATION_HORIZONTAL,
+        vertical = ns.locale.ER_ORIENTATION_VERTICAL,
+    }
+    _, height = W:Dropdown(parent, ns.locale.ER_ORIENTATION, y, orientationValues,
+        function() return settings().orientation or "horizontal" end,
+        function(value) settings().orientation = value; reminder.Refresh() end,
+        { "horizontal", "vertical" })
+    y = y - height
+    _, height = W:Slider(parent, ns.locale.ER_OPACITY, y, 0.1, 1, 0.05,
+        function() return settings().alpha or 1 end,
+        function(value) settings().alpha = value; reminder.Refresh() end)
+    y = y - height
+    local hint = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
+    hint:SetWidth(math.max(420, parent:GetWidth() - 24))
+    hint:SetJustifyH("LEFT")
+    hint:SetText(ns.locale.ER_STABLE_SCOPE_HINT)
+    y = y - 34
+    return math.abs(AddChatCommandHelp(parent, y, "EquipmentReminder"))
 end
 
 local function BuildHealthPourcent(_, parent, yOffset)
@@ -862,6 +917,13 @@ local function RegisterToolboxPlugin()
             description = headerDescription,
             pages = { ns.modules.MountPetPhotoStudio.title },
             buildPage = BuildPhotoStudio,
+        },
+        {
+            key = "EquipmentReminder",
+            title = ns.modules.EquipmentReminder.title,
+            description = headerDescription,
+            pages = { ns.modules.EquipmentReminder.title },
+            buildPage = BuildEquipmentReminder,
         },
         {
             key = "KinkFeet",

@@ -15,18 +15,18 @@ Feel free to join me on Twitch to ask questions, watch my World of Warcraft vide
 
 ## Stable release 1.1.0
 
-This stable update includes the five established Toolbox modules and the validated **Naughty feet** feature. **Equipment Reminder** remains in beta and is not included in this stable package. The addon remains independent, with optional EllesmereUI integrations.
+This stable update includes the five established Toolbox modules, the validated **Naughty feet** feature, and a limited personal version of **Equipment Reminder**. Group inspection and group announcements remain beta-only. The addon remains independent, with optional EllesmereUI integrations.
 
 ## Official roadmap
 
-The stable release includes the five established modules below. Equipment Reminder remains in beta; Naughty feet is now included in stable:
+The stable release includes the five established modules below. Naughty feet is included in stable. Equipment Reminder's personal reminders are included; its group inspection and announcements remain beta-only:
 
 1. **Health Pourcent** — initial priority.
 2. **Advanced World Map** — adaptation of ElvUI's corresponding feature for EllesmereUI.
 3. **War Mode Status** — display and interaction with War Mode state.
 4. **Collection Tracker** — counters for collected mounts, pets, toys, titles, and exalted reputations, plus achievement score.
 5. **Photo Studio** — a character photo studio with a mount or pet, or without a companion, with optional information and achievement displays.
-6. **Equipment Reminder (Soon)** — reminders for utility equipment, group equipment checks, and contextual raid requirements.
+6. **Equipment Reminder** — personal reminders for confirmed utility items. Group equipment checks and raid announcements remain beta-only.
 7. **Naughty feet** — a persistent on-screen 3D display of Xal’atath’s feet, with controls for model size and position.
 
 ## Module status
@@ -38,7 +38,7 @@ The stable release includes the five established modules below. Equipment Remind
 | War Mode Status | Implemented and validated in game | Yes |
 | Collection Tracker | Implemented and validated in game | Yes |
 | Photo Studio | Implemented and validated in game | No |
-| Equipment Reminder | Soon | — |
+| Equipment Reminder | Implemented (personal reminders; group checks remain beta-only) | No |
 | Naughty feet | Implemented and validated in game | Yes |
 
 ### Health Pourcent
@@ -102,6 +102,10 @@ Naughty feet is intended for WoW players with a foot fetish who want to keep a v
 ![Naughty feet showing Xal’atath’s feet model in a persistent on-screen scene.](Docs/Screenshots/naughty-feet.png)
 
 Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene anchored at the top of the screen. It creates and shows the scene only when opened, then loads model file ID `5159886` and animation `1138` in the same order as the working macro. The EllesmereUI settings page has persistent controls for model scale (0.25–5) and camera-relative horizontal, vertical, and depth offsets (−10 to 10); **Reset model** restores the macro's default scale and position and refreshes the sliders immediately. Toggle it with `/eutgt naughtyfeet` or the button on its EllesmereUI settings page. The module can also be disabled from the Toolbox's General page.
+
+### Equipment Reminder
+
+The stable version provides personal equipment reminders for the two confirmed teleport items: **Cape of Coordination** (item ID `65274`) and **Artifact Lost in Time** (`103678`). When equipped, their icons can appear in the reminder window; click an item icon to activate its item effect. The EllesmereUI page controls the module, teleport reminder category, icon size and spacing, layout, opacity, tooltip summaries, and the optional equipment-set restore icon. The restore icon can remain visible even before a default equipment set is configured; hovering it explains how to assign one. Group inspection, raid requirement checks, and announcements of missing equipment remain in the beta branch and are not available in stable.
 
 ## Architecture
 
