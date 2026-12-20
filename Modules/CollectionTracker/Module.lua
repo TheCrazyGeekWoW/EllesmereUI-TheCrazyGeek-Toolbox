@@ -43,8 +43,8 @@ local COLLECTION_CATEGORIES = {
     { key = "Pets", setting = "showPets", label = ns.locale.COLLECTION_TRACKER_PETS, usesMaximum = true },
     { key = "Toys", setting = "showToys", label = ns.locale.COLLECTION_TRACKER_TOYS, usesMaximum = true },
     { key = "Achievements", setting = "showAchievements", label = ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS },
-    { key = "Titles", setting = "showTitles", label = ns.locale.COLLECTION_TRACKER_TITLES },
-    { key = "ExaltedReputations", setting = "showExaltedReputations", label = ns.locale.COLLECTION_TRACKER_EXALTED_REPUTATIONS },
+    { key = "Titles", setting = "showTitles", label = ns.locale.COLLECTION_TRACKER_TITLES, usesMaximum = true },
+    { key = "ExaltedReputations", setting = "showExaltedReputations", label = ns.locale.COLLECTION_TRACKER_EXALTED_REPUTATIONS, usesMaximum = true },
 }
 local CATEGORY_BY_KEY = {}
 for _, category in ipairs(COLLECTION_CATEGORIES) do
@@ -151,19 +151,23 @@ local function GetAchievementScore()
 end
 
 local function GetTitleCount()
-    if type(GetNumTitles) ~= "function" or type(IsTitleKnown) ~= "function" then
+    if type(GetNumTitles) ~= "function" or type(GetTitleName) ~= "function" or type(IsTitleKnown) ~= "function" then
         return nil
     end
     local success, titleCount = pcall(GetNumTitles)
     if not success or type(titleCount) ~= "number" then
         return nil
     end
-    local knownCount = 0
+    local knownCount, availableCount = 0, 0
     for titleIndex = 1, titleCount do
-        local knownOK, isKnown = pcall(IsTitleKnown, titleIndex)
-        if knownOK and isKnown then knownCount = knownCount + 1 end
+        local titleOK, titleName = pcall(GetTitleName, titleIndex)
+        if titleOK and type(titleName) == "string" and titleName ~= "" then
+            availableCount = availableCount + 1
+            local knownOK, isKnown = pcall(IsTitleKnown, titleIndex)
+            if knownOK and isKnown then knownCount = knownCount + 1 end
+        end
     end
-    return knownCount
+    return knownCount, availableCount
 end
 
 local function GetExaltedReputationCount()
@@ -176,16 +180,18 @@ local function GetExaltedReputationCount()
     end
 
     local exaltedStanding = Enum and Enum.FactionStanding and Enum.FactionStanding.Exalted or 8
-    local exaltedCount = 0
+    local exaltedCount, availableCount = 0, 0
     for factionIndex = 1, factionCount do
         local factionOK, factionData = pcall(C_Reputation.GetFactionDataByIndex, factionIndex)
         if factionOK and factionData and type(factionData.factionID) == "number" and factionData.factionID > 0
-            and factionData.reaction == exaltedStanding
             and (not factionData.isHeader or factionData.isHeaderWithRep) then
-            exaltedCount = exaltedCount + 1
+            availableCount = availableCount + 1
+            if factionData.reaction == exaltedStanding then
+                exaltedCount = exaltedCount + 1
+            end
         end
     end
-    return exaltedCount
+    return exaltedCount, availableCount
 end
 
 local function FormatCount(counts, showMaximum)
@@ -262,15 +268,15 @@ local function UpdateCounts()
     local petCollected, petTotal = GetPetCounts()
     local toyCollected, toyTotal = GetToyCounts()
     local achievementScore = GetAchievementScore()
-    local titleCount = GetTitleCount()
-    local exaltedReputationCount = GetExaltedReputationCount()
+    local titleCount, titleTotal = GetTitleCount()
+    local exaltedReputationCount, exaltedReputationTotal = GetExaltedReputationCount()
     currentCounts = {
         Mounts = { collected = mountCollected, total = mountTotal },
         Pets = { collected = petCollected, total = petTotal },
         Toys = { collected = toyCollected, total = toyTotal },
         Achievements = { collected = achievementScore },
-        Titles = { collected = titleCount },
-        ExaltedReputations = { collected = exaltedReputationCount },
+        Titles = { collected = titleCount, total = titleTotal },
+        ExaltedReputations = { collected = exaltedReputationCount, total = exaltedReputationTotal },
     }
 
     local settings = ns:GetModuleSettings("CollectionTracker")

@@ -69,8 +69,10 @@ local petEntries
 local achievementEntries
 local pickerType = "mount"
 local pickerMatches = {}
-local BACKGROUND_PATHS = {
-    silvermoon = "Interface\\AddOns\\EllesmereUITheCrazyGeekToolbox\\Media\\PhotoStudio\\Backgrounds\\Silvermoon.png",
+local backgroundDir = "Interface\\AddOns\\EllesmereUITheCrazyGeekToolbox\\Media\\PhotoStudio\\Backgrounds\\"
+local BACKGROUNDS = {
+    silvermoon = { path = backgroundDir .. "Silvermoon.png", aspect = 2048 / 1024 },
+    orgrimmar = { path = backgroundDir .. "Orgrimmar.png", aspect = 1920 / 1080 },
 }
 
 local function Pack(...)
@@ -410,10 +412,9 @@ end
 local function ApplyBackground()
     if not backgroundTexture then return end
     local settings = ns:GetModuleSettings("MountPetPhotoStudio")
-    local path
-    if settings.backgroundChoice == "silvermoon" then
-        path = BACKGROUND_PATHS.silvermoon
-    elseif settings.backgroundChoice == "custom" then
+    local background = BACKGROUNDS[settings.backgroundChoice]
+    local path = background and background.path
+    if settings.backgroundChoice == "custom" then
         path = settings.backgroundPath
     end
     backgroundTexture:SetTexCoord(0, 1, 0, 1)
@@ -421,8 +422,8 @@ local function ApplyBackground()
         backgroundTexture:SetColorTexture(1, 1, 1, 1)
         backgroundTexture:SetTexture(path)
         if backgroundTexture:GetTexture() then
-            if settings.backgroundChoice == "silvermoon" then
-                local sourceAspect = 2 -- Bundled Silvermoon background is 2048 x 1024.
+            if background then
+                local sourceAspect = background.aspect
                 local targetAspect = backgroundTexture:GetWidth() / math.max(1, backgroundTexture:GetHeight())
                 if targetAspect < sourceAspect then
                     local visible = targetAspect / sourceAspect
@@ -902,7 +903,7 @@ end
 
 local function CreateBackgroundPicker()
     backgroundPicker = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    backgroundPicker:SetSize(168, 66)
+    backgroundPicker:SetSize(168, 92)
     backgroundPicker:SetFrameStrata("FULLSCREEN_DIALOG")
     backgroundPicker:SetFrameLevel(frame:GetFrameLevel() + 80)
     backgroundPicker:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -920,6 +921,12 @@ local function CreateBackgroundPicker()
         backgroundPicker:Hide()
     end)
     silvermoon:SetPoint("TOP", default, "BOTTOM", 0, 0)
+    local orgrimmar = MakeButton(backgroundPicker, ns.locale.PHOTO_STUDIO_BACKGROUND_ORGRIMMAR, 148, function()
+        module:SetBackgroundChoice("orgrimmar")
+        backgroundPicker:Hide()
+    end)
+    orgrimmar:SetPoint("TOP", silvermoon, "BOTTOM", 0, 0)
+    backgroundPicker.orgrimmarButton = orgrimmar
     backgroundPicker.defaultButton = default
     backgroundPicker.silvermoonButton = silvermoon
     backgroundPicker:Hide()
@@ -934,6 +941,7 @@ local function ToggleBackgroundPicker()
     local selected = ns:GetModuleSettings("MountPetPhotoStudio").backgroundChoice
     backgroundPicker.defaultButton:SetText((selected == "default" and "[x] " or "") .. ns.locale.PHOTO_STUDIO_BACKGROUND_DEFAULT)
     backgroundPicker.silvermoonButton:SetText((selected == "silvermoon" and "[x] " or "") .. ns.locale.PHOTO_STUDIO_BACKGROUND_SILVERMOON)
+    backgroundPicker.orgrimmarButton:SetText((selected == "orgrimmar" and "[x] " or "") .. ns.locale.PHOTO_STUDIO_BACKGROUND_ORGRIMMAR)
     backgroundPicker:ClearAllPoints()
     backgroundPicker:SetPoint("BOTTOM", backgroundButton, "TOP", 0, 4)
     backgroundPicker:Show()
@@ -1362,7 +1370,7 @@ function module:SetBackgroundPath(path)
 end
 
 function module:SetBackgroundChoice(choice)
-    if choice ~= "default" and choice ~= "silvermoon" and choice ~= "custom" then return end
+    if choice ~= "default" and choice ~= "custom" and not BACKGROUNDS[choice] then return end
     ns:GetModuleSettings("MountPetPhotoStudio").backgroundChoice = choice
     ApplyBackground()
     UpdateBackgroundButton()

@@ -347,6 +347,11 @@ local function BuildEquipmentReminder(_, parent, yOffset)
         function() return settings().showTooltips ~= false end,
         function(value) settings().showTooltips = value end)
     y = y - height
+    _, height = W:Toggle(parent, ns.locale.ER_SHOW_RESTORE_SET_BUTTON, y,
+        function() return settings().showRestoreSetButton ~= false end,
+        function(value) settings().showRestoreSetButton = value; reminder.Refresh() end,
+        ns.locale.ER_SHOW_RESTORE_SET_BUTTON_TOOLTIP)
+    y = y - height
     _, height = W:SectionHeader(parent, ns.locale.ER_GROUP_SETTINGS, y)
     y = y - height
     for _, option in ipairs({

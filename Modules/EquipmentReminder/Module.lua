@@ -15,6 +15,7 @@ local module = {
         orientation = "horizontal",
         alpha = 1,
         showTooltips = true,
+        showRestoreSetButton = true,
         groupCheck = true,
         automaticAnnouncements = true,
         announceInstance = true,
@@ -597,7 +598,7 @@ local function ApplyLayout(alerts)
     for itemID, alert in pairs(alerts) do ordered[#ordered + 1] = { itemID = itemID, alert = alert } end
     table.sort(ordered, function(a, b) return a.itemID < b.itemID end)
     local equipmentSet = GetRememberedEquipmentSet(false)
-    local hasRestoreButton = true
+    local hasRestoreButton = settings.showRestoreSetButton ~= false
     frame:Hide()
     if settings.enabled == false or #ordered == 0 then
         if restoreSetButton then restoreSetButton:Hide() end
