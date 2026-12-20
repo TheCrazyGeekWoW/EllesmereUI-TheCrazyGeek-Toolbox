@@ -97,6 +97,13 @@ function ns:HandleSlashCommand(input)
         else
             self:Print(string.format(self.locale.MODULE_UNKNOWN, "MountPetPhotoStudio"))
         end
+    elseif command == "naughtyfeet" then
+        local naughtyFeet = self.modules.KinkFeet
+        if naughtyFeet and naughtyFeet.Toggle then
+            naughtyFeet:Toggle()
+        else
+            self:Print(string.format(self.locale.MODULE_UNKNOWN, "KinkFeet"))
+        end
     elseif (command == "on" or command == "off") and moduleName ~= "" then
         local module = self.modules[moduleName]
         if module then

@@ -128,6 +128,63 @@ AddWindowBorderOptions = function(parent, y, window, settings)
     return y
 end
 
+local function AddChatCommandHelp(parent, y, moduleName, featureCommands)
+    local W = GetWidgets()
+    local _, height = W:SectionHeader(parent, ns.locale.CHAT_COMMANDS_HEADER, y)
+    y = y - height
+
+    local contentWidth = math.max(420, parent:GetWidth() - 24)
+    local commandWidth = math.min(250, math.max(190, math.floor(contentWidth * 0.38)))
+    local actionWidth = math.max(180, contentWidth - commandWidth - 16)
+    local commandX = 12
+    local actionX = commandX + commandWidth + 16
+
+    local commandHeader = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    commandHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", commandX, y - 4)
+    commandHeader:SetText(ns.locale.CHAT_COMMANDS_COMMAND_COLUMN)
+    local actionHeader = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    actionHeader:SetPoint("TOPLEFT", parent, "TOPLEFT", actionX, y - 4)
+    actionHeader:SetText(ns.locale.CHAT_COMMANDS_ACTION_COLUMN)
+    y = y - 23
+
+    local rows = {
+        { "/eutgt on " .. moduleName, ns.locale.CHAT_COMMANDS_ENABLE },
+        { "/eutgt off " .. moduleName, ns.locale.CHAT_COMMANDS_DISABLE },
+        { "/eutgt list", ns.locale.CHAT_COMMANDS_LIST },
+        { "/eutgt options", ns.locale.CHAT_COMMANDS_OPEN_SETTINGS },
+        { "/eutgtui", ns.locale.CHAT_COMMANDS_OPEN_SETTINGS_DIRECT },
+    }
+    for _, row in ipairs(featureCommands or {}) do
+        rows[#rows + 1] = row
+    end
+
+    for index, row in ipairs(rows) do
+        local command = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        command:SetPoint("TOPLEFT", parent, "TOPLEFT", commandX, y - 3)
+        command:SetWidth(commandWidth)
+        command:SetJustifyH("LEFT")
+        command:SetWordWrap(true)
+        command:SetText(row[1])
+
+        local action = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        action:SetPoint("TOPLEFT", parent, "TOPLEFT", actionX, y - 3)
+        action:SetWidth(actionWidth)
+        action:SetJustifyH("LEFT")
+        action:SetWordWrap(true)
+        action:SetText(row[2])
+
+        local rowHeight = math.max(18, command:GetStringHeight(), action:GetStringHeight())
+        if index % 2 == 0 then
+            local background = parent:CreateTexture(nil, "BACKGROUND")
+            background:SetColorTexture(1, 1, 1, 0.025)
+            background:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
+            background:SetSize(contentWidth, rowHeight + 4)
+        end
+        y = y - rowHeight - 8
+    end
+    return y - 10
+end
+
 local function AddCollectionTextColor(parent, y, tracker, settings, key, label)
     local W = GetWidgets()
     local modes = {
@@ -177,13 +234,63 @@ local function AddModuleToggle(parent, moduleName, y)
     return y - height
 end
 
+local socialLinks = {
+    { "Twitch", "https://www.twitch.tv/thecrazygeektv" },
+    { "YouTube", "https://www.youtube.com/@TheCrazyGeek" },
+    { "X (Twitter)", "https://x.com/TheCrazyGeekWoW" },
+    { "Instagram", "https://www.instagram.com/thecrazygeektv/" },
+    { "TikTok", "https://www.tiktok.com/@thecrazygeektv" },
+    { "Snapchat", "https://www.snapchat.com/@thecrazygeektv" },
+}
+
+local function AddSocialLink(parent, y, name, url)
+    local label = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 7)
+    label:SetText(name)
+
+    local field = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    field:SetAutoFocus(false)
+    field:SetHeight(26)
+    field:SetPoint("TOPLEFT", parent, "TOPLEFT", 120, y)
+    field:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -32, y)
+    field:SetText(url)
+    field:SetCursorPosition(0)
+    field:SetScript("OnMouseUp", function(self)
+        self:SetFocus()
+        self:HighlightText()
+    end)
+    field:SetScript("OnTextChanged", function(self, userInput)
+        if userInput then
+            self:SetText(url)
+            self:HighlightText()
+        end
+    end)
+    field:SetScript("OnEscapePressed", field.ClearFocus)
+    field:SetScript("OnEnterPressed", field.ClearFocus)
+    field:SetScript("OnEditFocusLost", function(self)
+        self:HighlightText(0, 0)
+        self:SetCursorPosition(0)
+    end)
+    return y - 34
+end
+
 local function BuildGeneral(_, parent, yOffset)
     local W = GetWidgets()
     local y = yOffset
     local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_MODULES, y)
     y = y - height
-    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio" }) do
+    for _, moduleName in ipairs({ "HealthPourcent", "AdvancedWorldMap", "WarModeStatus", "CollectionTracker", "MountPetPhotoStudio", "KinkFeet" }) do
         y = AddModuleToggle(parent, moduleName, y)
+    end
+
+    _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_CREDITS, y)
+    y = y - height
+    local hint = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
+    hint:SetText(ns.locale.TOOLBOX_COPY_LINK:format(IsMacClient() and "Cmd+C" or "Ctrl+C"))
+    y = y - 26
+    for _, link in ipairs(socialLinks) do
+        y = AddSocialLink(parent, y, link[1], link[2])
     end
     return math.abs(y)
 end
@@ -246,6 +353,10 @@ local function BuildHealthPourcent(_, parent, yOffset)
 
     y = AddWindowAppearanceOptions(parent, y, health, settings, "thresholds", true)
 
+    y = AddChatCommandHelp(parent, y, "HealthPourcent", {
+        { "/eutgt healthframe on|off", ns.locale.CHAT_COMMANDS_HEALTH_FRAME },
+        { "/eutgt healthbold on|off", ns.locale.CHAT_COMMANDS_HEALTH_BOLD },
+    })
     return math.abs(y)
 end
 
@@ -285,6 +396,7 @@ local function BuildAdvancedWorldMap(_, parent, yOffset)
             map:SetMapSize(size.width or (_G.WorldMapFrame and _G.WorldMapFrame:GetWidth()) or 1000, value)
         end)
     y = y - height
+    y = AddChatCommandHelp(parent, y, "AdvancedWorldMap")
     return math.abs(y)
 end
 
@@ -358,6 +470,9 @@ local function BuildWarmode(_, parent, yOffset)
 
     y = AddWindowAppearanceOptions(parent, y, warmode, settings, "status", false)
 
+    y = AddChatCommandHelp(parent, y, "WarModeStatus", {
+        { "/eutgt locksize on|off", ns.locale.CHAT_COMMANDS_WARMODE_LOCK_SIZE },
+    })
     return math.abs(y)
 end
 
@@ -398,6 +513,8 @@ local function BuildCollectionTracker(_, parent, yOffset)
         { "showPets", ns.locale.COLLECTION_TRACKER_PETS },
         { "showToys", ns.locale.COLLECTION_TRACKER_TOYS },
         { "showAchievements", ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS },
+        { "showTitles", ns.locale.COLLECTION_TRACKER_TITLES },
+        { "showExaltedReputations", ns.locale.COLLECTION_TRACKER_EXALTED_REPUTATIONS },
     }) do
         local settingName, label = option[1], option[2]
         _, height = W:Toggle(parent, label, y,
@@ -447,6 +564,7 @@ local function BuildCollectionTracker(_, parent, yOffset)
 
     y = BuildCollectionAppearance(parent, y, tracker, settings)
 
+    y = AddChatCommandHelp(parent, y, "CollectionTracker")
     return math.abs(y)
 end
 
@@ -555,12 +673,13 @@ local function BuildPhotoStudio(_, parent, yOffset)
     local backgroundChoices = {
         default = ns.locale.PHOTO_STUDIO_BACKGROUND_DEFAULT,
         silvermoon = ns.locale.PHOTO_STUDIO_BACKGROUND_SILVERMOON,
+        orgrimmar = ns.locale.PHOTO_STUDIO_BACKGROUND_ORGRIMMAR,
         custom = ns.locale.PHOTO_STUDIO_BACKGROUND_CUSTOM,
     }
     _, height = W:Dropdown(parent, ns.locale.PHOTO_STUDIO_BACKGROUND, y, backgroundChoices,
         function() return settings().backgroundChoice or "default" end,
         function(value) studio:SetBackgroundChoice(value) end,
-        { "default", "silvermoon", "custom" })
+        { "default", "silvermoon", "orgrimmar", "custom" })
     y = y - height
 
     local backgroundLabel = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -599,7 +718,86 @@ local function BuildPhotoStudio(_, parent, yOffset)
     openButton:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
     openButton:SetText(ns.locale.PHOTO_STUDIO_OPEN)
     openButton:SetScript("OnClick", function() studio:Open() end)
-    return math.abs(y - 34)
+    y = AddChatCommandHelp(parent, y - 34, "MountPetPhotoStudio", {
+        { "/eutgt photo", ns.locale.CHAT_COMMANDS_PHOTO_STUDIO },
+    })
+    return math.abs(y)
+end
+
+local function BuildKinkFeet(_, parent, yOffset)
+    local W = GetWidgets()
+    local kinkFeet = ns.modules.KinkFeet
+    local y = yOffset
+    local _, height = W:SectionHeader(parent, ns.locale.TOOLBOX_DISPLAY, y)
+    y = y - height
+
+    _, height = W:Toggle(parent, kinkFeet.title, y,
+        function() return ns:GetModuleSettings("KinkFeet").enabled end,
+        function(value) ns:SetModuleEnabled("KinkFeet", value) end)
+    y = y - height
+
+    local description = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    description:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
+    description:SetWidth(600)
+    description:SetJustifyH("LEFT")
+    description:SetText(ns.locale.KINK_FEET_DESCRIPTION)
+    y = y - 42
+
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(220, 26)
+    button:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y - 4)
+    button:SetText(ns.locale.KINK_FEET_TOGGLE)
+    button:SetScript("OnClick", function() kinkFeet:Toggle() end)
+    y = y - 40
+
+    _, height = W:SectionHeader(parent, ns.locale.KINK_FEET_MODEL_CONTROLS, y)
+    y = y - height
+    local settings = function() return ns:GetModuleSettings("KinkFeet") end
+
+    _, height = W:Slider(parent, ns.locale.KINK_FEET_SCALE, y, 0.25, 5, 0.05,
+        function() return settings().scale or 1 end,
+        function(value) kinkFeet:SetModelScale(value) end)
+    y = y - height
+
+    local axes = {
+        { key = "horizontal", label = ns.locale.KINK_FEET_POSITION_X, default = 0 },
+        { key = "vertical", label = ns.locale.KINK_FEET_POSITION_Y, default = 0 },
+        { key = "depth", label = ns.locale.KINK_FEET_POSITION_Z, default = 0 },
+    }
+    for _, axis in ipairs(axes) do
+        local axisKey, axisLabel, axisDefault = axis.key, axis.label, axis.default
+        _, height = W:Slider(parent, axisLabel, y, -10, 10, 0.1,
+            function()
+                local position = settings().position or {}
+                return position[axisKey] or axisDefault
+            end,
+            function(value) kinkFeet:SetModelPosition(axisKey, value) end)
+        y = y - height
+    end
+
+    local hint = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
+    hint:SetWidth(600)
+    hint:SetJustifyH("LEFT")
+    hint:SetText(ns.locale.KINK_FEET_POSITION_HINT)
+    y = y - 28
+
+    _, height = W:Button(parent, ns.locale.KINK_FEET_RESET, y, function()
+        kinkFeet:ResetModelTransform()
+        local eui = EllesmereUI
+        if type(eui) == "table" and type(eui.GetPluginModuleKey) == "function"
+            and type(eui.GetActiveModule) == "function" and type(eui.RefreshPage) == "function" then
+            local moduleKey = eui.GetPluginModuleKey("EllesmereUITheCrazyGeekToolbox", "KinkFeet")
+            if moduleKey and eui:GetActiveModule() == moduleKey then
+                eui:RefreshPage(true)
+            end
+        end
+    end)
+    y = y - height
+    y = AddChatCommandHelp(parent, y, "KinkFeet", {
+        { "/eutgt naughtyfeet", ns.locale.CHAT_COMMANDS_NAUGHTY_FEET },
+    })
+    return math.abs(y)
 end
 
 local function RegisterToolboxPlugin()
@@ -664,6 +862,13 @@ local function RegisterToolboxPlugin()
             description = headerDescription,
             pages = { ns.modules.MountPetPhotoStudio.title },
             buildPage = BuildPhotoStudio,
+        },
+        {
+            key = "KinkFeet",
+            title = ns.modules.KinkFeet.title,
+            description = headerDescription,
+            pages = { ns.modules.KinkFeet.title },
+            buildPage = BuildKinkFeet,
         },
     },
     })

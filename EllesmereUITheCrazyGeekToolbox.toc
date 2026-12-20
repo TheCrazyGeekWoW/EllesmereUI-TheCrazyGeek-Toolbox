@@ -2,7 +2,7 @@
 ## Title: EllesmereUI TheCrazyGeek Toolbox
 ## Notes: A standalone toolbox with optional EllesmereUI integration.
 ## Author: TheCrazyGeek
-## Version: 1.0.0
+## Version: 1.1.0
 ## IconTexture: Interface\AddOns\EllesmereUITheCrazyGeekToolbox\Media\EUTGT_Icon.tga
 ## SavedVariables: EUTGTDB
 ## OptionalDeps: EllesmereUI, EllesmereUIDataBars, EllesmereUIChat
@@ -19,6 +19,7 @@ Modules\AdvancedWorldMap\Module.lua
 Modules\WarModeStatus\Module.lua
 Modules\CollectionTracker\Module.lua
 Modules\MountPetPhotoStudio\Module.lua
+Modules\KinkFeet\Module.lua
 Integration\EllesmereUI.lua
 Integration\EllesmereUIDataBars.lua
 Integration\EllesmereUIChat.lua

@@ -13,6 +13,8 @@ local module = {
         showPets = true,
         showToys = true,
         showAchievements = true,
+        showTitles = true,
+        showExaltedReputations = true,
         lockPosition = false,
         fontSize = 14,
         fontChoice = "__global",
@@ -36,6 +38,18 @@ local rows = {}
 local events
 local currentCounts = {}
 local dataRefreshers = {}
+local COLLECTION_CATEGORIES = {
+    { key = "Mounts", setting = "showMounts", label = ns.locale.COLLECTION_TRACKER_MOUNTS, usesMaximum = true },
+    { key = "Pets", setting = "showPets", label = ns.locale.COLLECTION_TRACKER_PETS, usesMaximum = true },
+    { key = "Toys", setting = "showToys", label = ns.locale.COLLECTION_TRACKER_TOYS, usesMaximum = true },
+    { key = "Achievements", setting = "showAchievements", label = ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS },
+    { key = "Titles", setting = "showTitles", label = ns.locale.COLLECTION_TRACKER_TITLES, usesMaximum = true },
+    { key = "ExaltedReputations", setting = "showExaltedReputations", label = ns.locale.COLLECTION_TRACKER_EXALTED_REPUTATIONS, usesMaximum = true },
+}
+local CATEGORY_BY_KEY = {}
+for _, category in ipairs(COLLECTION_CATEGORIES) do
+    CATEGORY_BY_KEY[category.key] = category
+end
 
 local function RefreshDataBars()
     local settings = ns:GetModuleSettings("CollectionTracker")
@@ -136,6 +150,50 @@ local function GetAchievementScore()
     return score
 end
 
+local function GetTitleCount()
+    if type(GetNumTitles) ~= "function" or type(GetTitleName) ~= "function" or type(IsTitleKnown) ~= "function" then
+        return nil
+    end
+    local success, titleCount = pcall(GetNumTitles)
+    if not success or type(titleCount) ~= "number" then
+        return nil
+    end
+    local knownCount, availableCount = 0, 0
+    for titleIndex = 1, titleCount do
+        local titleOK, titleName = pcall(GetTitleName, titleIndex)
+        if titleOK and type(titleName) == "string" and titleName ~= "" then
+            availableCount = availableCount + 1
+            local knownOK, isKnown = pcall(IsTitleKnown, titleIndex)
+            if knownOK and isKnown then knownCount = knownCount + 1 end
+        end
+    end
+    return knownCount, availableCount
+end
+
+local function GetExaltedReputationCount()
+    if not (C_Reputation and C_Reputation.GetNumFactions and C_Reputation.GetFactionDataByIndex) then
+        return nil
+    end
+    local countOK, factionCount = pcall(C_Reputation.GetNumFactions)
+    if not countOK or type(factionCount) ~= "number" then
+        return nil
+    end
+
+    local exaltedStanding = Enum and Enum.FactionStanding and Enum.FactionStanding.Exalted or 8
+    local exaltedCount, availableCount = 0, 0
+    for factionIndex = 1, factionCount do
+        local factionOK, factionData = pcall(C_Reputation.GetFactionDataByIndex, factionIndex)
+        if factionOK and factionData and type(factionData.factionID) == "number" and factionData.factionID > 0
+            and (not factionData.isHeader or factionData.isHeaderWithRep) then
+            availableCount = availableCount + 1
+            if factionData.reaction == exaltedStanding then
+                exaltedCount = exaltedCount + 1
+            end
+        end
+    end
+    return exaltedCount, availableCount
+end
+
 local function FormatCount(counts, showMaximum)
     if not counts or type(counts.collected) ~= "number" then
         return ns.locale.COLLECTION_TRACKER_LOADING
@@ -173,10 +231,9 @@ local function ApplyLayout()
     if not frame then return end
     local settings = ns:GetModuleSettings("CollectionTracker")
     local visibleRows = {}
-    for _, category in ipairs({ "Mounts", "Pets", "Toys", "Achievements" }) do
-        local row = rows[category]
-        local settingName = category == "Achievements" and "showAchievements" or "show" .. category
-        if settings[settingName] ~= false then
+    for _, category in ipairs(COLLECTION_CATEGORIES) do
+        local row = rows[category.key]
+        if settings[category.setting] ~= false then
             visibleRows[#visibleRows + 1] = row
         else
             row.label:Hide()
@@ -211,16 +268,21 @@ local function UpdateCounts()
     local petCollected, petTotal = GetPetCounts()
     local toyCollected, toyTotal = GetToyCounts()
     local achievementScore = GetAchievementScore()
+    local titleCount, titleTotal = GetTitleCount()
+    local exaltedReputationCount, exaltedReputationTotal = GetExaltedReputationCount()
     currentCounts = {
         Mounts = { collected = mountCollected, total = mountTotal },
         Pets = { collected = petCollected, total = petTotal },
         Toys = { collected = toyCollected, total = toyTotal },
         Achievements = { collected = achievementScore },
+        Titles = { collected = titleCount, total = titleTotal },
+        ExaltedReputations = { collected = exaltedReputationCount, total = exaltedReputationTotal },
     }
 
     local settings = ns:GetModuleSettings("CollectionTracker")
     for category, row in pairs(rows) do
-        row.count:SetText(FormatCount(currentCounts[category], category ~= "Achievements" and settings.showMaximum ~= false))
+        local categoryData = CATEGORY_BY_KEY[category]
+        row.count:SetText(FormatCount(currentCounts[category], categoryData.usesMaximum and settings.showMaximum ~= false))
     end
     RefreshDataBars()
 end
@@ -268,13 +330,7 @@ local function CreateWindow(settings)
     titleText:SetText(ns.locale.MODULE_COLLECTION_TRACKER:upper())
     titleText:SetTextColor(0.8, 0.85, 0.9)
 
-    local categories = {
-        { key = "Mounts", label = ns.locale.COLLECTION_TRACKER_MOUNTS },
-        { key = "Pets", label = ns.locale.COLLECTION_TRACKER_PETS },
-        { key = "Toys", label = ns.locale.COLLECTION_TRACKER_TOYS },
-        { key = "Achievements", label = ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS },
-    }
-    for _, category in ipairs(categories) do
+    for _, category in ipairs(COLLECTION_CATEGORIES) do
         local label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetText(category.label)
         label:SetTextColor(0.92, 0.94, 0.98)
@@ -300,32 +356,25 @@ end
 function module:GetSummaryText()
     local settings = ns.db and ns:GetModuleSettings("CollectionTracker") or module.defaults
     local segments = {}
-    for _, category in ipairs({ "Mounts", "Pets", "Toys", "Achievements" }) do
-        local settingName = category == "Achievements" and "showAchievements" or "show" .. category
-        if settings[settingName] ~= false then
-            local countText = FormatCount(currentCounts[category], category ~= "Achievements" and settings.showMaximum ~= false)
-            local label = category == "Mounts" and ns.locale.COLLECTION_TRACKER_MOUNTS
-                or category == "Pets" and ns.locale.COLLECTION_TRACKER_PETS
-                or category == "Toys" and ns.locale.COLLECTION_TRACKER_TOYS
-                or ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS
-            segments[#segments + 1] = label .. " " .. countText
+    for _, category in ipairs(COLLECTION_CATEGORIES) do
+        if settings[category.setting] ~= false then
+            local countText = FormatCount(currentCounts[category.key], category.usesMaximum and settings.showMaximum ~= false)
+            segments[#segments + 1] = category.label .. " " .. countText
         end
     end
     return table.concat(segments, "  |  ")
 end
 
 function module:GetCategoryDataBarText(category)
-    local settingNames = { Mounts = "showMounts", Pets = "showPets" }
-    local labels = { Mounts = ns.locale.COLLECTION_TRACKER_MOUNTS, Pets = ns.locale.COLLECTION_TRACKER_PETS }
-    local settingName = settingNames[category]
-    if not settingName then return nil end
+    local categoryData = CATEGORY_BY_KEY[category]
+    if not categoryData then return nil end
 
     local settings = ns.db and ns:GetModuleSettings("CollectionTracker") or module.defaults
-    if settings.enabled == false or settings.showDataBar == false or settings[settingName] == false then
+    if settings.enabled == false or settings.showDataBar == false or settings[categoryData.setting] == false then
         return nil
     end
 
-    return labels[category], FormatCount(currentCounts[category], settings.showMaximum ~= false)
+    return categoryData.label, FormatCount(currentCounts[category], categoryData.usesMaximum and settings.showMaximum ~= false)
 end
 
 function module:SetDisplayLocation(settingName, enabled)
@@ -348,8 +397,11 @@ function module:SetTitleVisible(enabled)
 end
 
 function module:SetCategoryVisible(settingName, visible)
-    local allowed = { showMounts = true, showPets = true, showToys = true, showAchievements = true }
-    if not allowed[settingName] then return false end
+    local allowed = false
+    for _, category in ipairs(COLLECTION_CATEGORIES) do
+        if category.setting == settingName then allowed = true; break end
+    end
+    if not allowed then return false end
     ns:GetModuleSettings("CollectionTracker")[settingName] = not not visible
     ApplyLayout()
     RefreshDataBars()
@@ -430,6 +482,9 @@ function module:Enable()
         "NEW_TOY_ADDED",
         "TOYS_UPDATED",
         "ACHIEVEMENT_EARNED",
+        "KNOWN_TITLES_UPDATE",
+        "UPDATE_FACTION",
+        "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
     }) do
         pcall(events.RegisterEvent, events, event)
     end

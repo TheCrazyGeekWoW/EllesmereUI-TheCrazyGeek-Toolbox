@@ -13,21 +13,21 @@ Feel free to join me on Twitch to ask questions, watch my World of Warcraft vide
 - [TikTok](https://www.tiktok.com/@thecrazygeektv)
 - [Snapchat](https://www.snapchat.com/@thecrazygeektv)
 
-## Stable release 1.0.0
+## Stable release 1.1.0
 
-This is the first stable release of the Toolbox. It includes the five project modules: Health Pourcent, Advanced World Map, Warmode, Collection Tracker, and Photo Studio. The release includes the latest Photo Studio button contrast improvements and remains an independent addon with optional EllesmereUI integrations.
+This stable update includes the five established Toolbox modules and the validated **Naughty feet** feature. **Equipment Reminder** remains in beta and is not included in this stable package. The addon remains independent, with optional EllesmereUI integrations.
 
 ## Official roadmap
 
-The stable release includes the five established modules below. The two beta features are planned for a future stable update:
+The stable release includes the five established modules below. Equipment Reminder remains in beta; Naughty feet is now included in stable:
 
 1. **Health Pourcent** — initial priority.
 2. **Advanced World Map** — adaptation of ElvUI's corresponding feature for EllesmereUI.
 3. **War Mode Status** — display and interaction with War Mode state.
-4. **Collection Tracker** — counters for collected mounts, pets, and toys.
+4. **Collection Tracker** — counters for collected mounts, pets, toys, titles, and exalted reputations, plus achievement score.
 5. **Photo Studio** — a character photo studio with a mount or pet, or without a companion, with optional information and achievement displays.
 6. **Equipment Reminder (Soon)** — reminders for utility equipment, group equipment checks, and contextual raid requirements.
-7. **Naughty feet (Soon)** — an optional on-screen 3D display of Xal’atath’s feet, with controls for model size and position.
+7. **Naughty feet** — a persistent on-screen 3D display of Xal’atath’s feet, with controls for model size and position.
 
 ## Module status
 
@@ -35,11 +35,11 @@ The stable release includes the five established modules below. The two beta fea
 | --- | --- | --- |
 | Health Pourcent | Implemented and validated in game | Yes |
 | Advanced World Map | Implemented and validated in game | No |
-| War Mode Status | Implemented, pending in-game validation | Yes |
-| Collection Tracker | Implemented, pending in-game validation | Yes |
-| Photo Studio | Implemented, pending in-game validation | No |
+| War Mode Status | Implemented and validated in game | Yes |
+| Collection Tracker | Implemented and validated in game | Yes |
+| Photo Studio | Implemented and validated in game | No |
 | Equipment Reminder | Soon | — |
-| Naughty feet | Soon | — |
+| Naughty feet | Implemented and validated in game | Yes |
 
 ### Health Pourcent
 
@@ -77,13 +77,13 @@ When EllesmereUI DataBars is installed, add a **Broker Plugin** block and select
 
 In the French interface, the account achievement score row is labeled **Hauts faits**.
 
-To display collection counts in EllesmereUI DataBars, enable **Show Collection Tracker in DataBars** and add a **Broker Plugin** block. Select **TCG Toolbox: Collection Tracker** for all enabled categories, **TCG Toolbox: Mounts** for a mount-only block, or **TCG Toolbox: Pets** for a pet-only block. Add both individual sources to show mounts and pets separately. The maximum-count option controls whether each count includes its maximum. The integration retries registration when LibDataBroker becomes available. Existing DataBars blocks using the former `TheCrazyGeek Toolbox: ...` source names must be changed to the corresponding `TCG Toolbox: ...` source.
+To display collection counts in EllesmereUI DataBars, enable **Show Collection Tracker in DataBars** and add a **Broker Plugin** block. Select **TCG Toolbox: Collection Tracker** for all enabled categories, or an individual source for mounts, pets, titles, or exalted reputations. Each category can be shown or hidden independently. The maximum-count option controls whether mounts, pets, toys, titles, and exalted reputations show `collected / maximum`; achievement score remains a single number. Title totals count valid title IDs returned by WoW. Reputation totals use the faction rows currently exposed by WoW's reputation API, so collapsed categories can affect the total. The integration retries registration when LibDataBroker becomes available. Existing DataBars blocks using the former `TheCrazyGeek Toolbox: ...` source names must be changed to the corresponding `TCG Toolbox: ...` source.
 
 ![A mount count shown in an EllesmereUI DataBars Broker Plugin block.](Docs/Screenshots/collection-databars.png)
 
 The standalone Collection Tracker window has separate color settings for its title, collection labels, and numbers. Each can use the default, a custom color, or the character's class color. Its thin border can be shown or hidden and use a default, custom, or class color. Its collection rows are vertically centered in the window.
 
-Shows the collected and total counts for mounts, pets, and toys, plus the account achievement score, in a standalone window and an optional EllesmereUI DataBars Broker Plugin. The window title can be hidden independently. The **Show maximum collection counts** option controls whether collection counts show `collected / maximum` or only the collected count; it does not affect the achievement score. The options page can independently hide each category and display, lock the window position, choose a font and text size, and switch between normal and bold text. Hold **Shift and drag** to move the window, or move it through EllesmereUI Unlock Mode. The score uses Blizzard's `GetTotalAchievementPoints()` API and refreshes when an achievement is earned. Pet counts use Blizzard's pet journal totals. Toy counts use Blizzard's displayed toy totals and therefore follow the active Toy Box filters. Mount ownership is accumulated in account SavedVariables by merging the mount IDs reported for each character when it enters the world; log in to each character once to include its mounts. The maximum uses the full mount journal count. Collection data refreshes when the corresponding Blizzard journal reports an update. The module is enabled by default and awaits in-game validation.
+Shows the collected and total counts for mounts, pets, toys, titles, and exalted reputations, plus the account achievement score, in a standalone window and an optional EllesmereUI DataBars Broker Plugin. The window title can be hidden independently. The **Show maximum collection counts** option controls whether supported categories show `collected / maximum` or only the collected count; it does not affect the achievement score. The options page can independently hide each category and display, lock the window position, choose a font and text size, and switch between normal and bold text. Hold **Shift and drag** to move the window, or move it through EllesmereUI Unlock Mode. The score uses Blizzard's `GetTotalAchievementPoints()` API and refreshes when an achievement is earned. Titles are counted using Blizzard's title APIs; exalted reputations use `C_Reputation.GetNumFactions()` and `C_Reputation.GetFactionDataByIndex()`. Both counts are character-specific. Reputation totals reflect faction rows currently exposed by the API, which can vary with collapsed categories. Pet counts use Blizzard's pet journal totals. Toy counts use Blizzard's displayed toy totals and therefore follow the active Toy Box filters. Mount ownership is accumulated in account SavedVariables by merging the mount IDs reported for each character when it enters the world; log in to each character once to include its mounts. Collection data refreshes when the corresponding Blizzard journal, title, or reputation events report an update.
 
 ### Photo Studio
 
@@ -93,7 +93,15 @@ Shows the collected and total counts for mounts, pets, and toys, plus the accoun
 
 Open the resizable studio window with `/eutgt photo` or from its EllesmereUI settings page. It opens with the character alone at about half the previous display size, centered in a full-body view, and the achievement card hidden. The character model is loaded after the studio is shown; its solo position and zoom reset on each opening to prevent stale camera offsets from hiding it. The studio uses a fixed 1920 × 1080 internal canvas; resizing scales its displayed size while keeping that layout and aspect ratio unchanged. The displayed size and window position are saved. Drag the title bar to move it and the lower-right corner to resize it. The scene background fills the canvas without a black frame, and the two rows of controls stay aligned below the window. Studio buttons use EllesmereUI's public styled-button API when available, with a more opaque dark fill for better contrast; a matching standalone style is used when EllesmereUI is not loaded. Choose a collected mount, pet, or earned achievement from the searchable picker. Collection lists are loaded only when their picker is opened, so opening the studio does not scan every mount, pet, and achievement. Mount previews use Blizzard's model-scene attachment so the character can ride the selected mount when Blizzard allows a rider preview for it. Pet scenes display the character and pet as overlapping models in the same full-size scene, with the pet loaded by its creature display ID. When a pet is selected, right-click-drag on the left half to move the character and on the right half to move the pet. A companion's icon and name appear in a bordered plaque sized to fit both. Repositioning is done directly in the scene: right-click and drag to pan the character, mount, or pet across the screen horizontally and vertically, following the Dressing Room interaction; there are no movement buttons. The current scene position is reset to center when reopening the studio. The **Hide achievement** control removes the currently displayed achievement card; choose another achievement to show it again. Use the left/right turn buttons to orient the character or mounted pair, scroll up to zoom in, scroll down to zoom out (including when mounted; mounted previews zoom by adjusting the scene camera's field of view), and **Freeze image** to pause or resume animation.
 
-An earned achievement is shown in a card at the bottom center with its icon, name, description, points, and earned date when available; the card is 25% smaller than before and sits above the separate row of studio controls. The achievement picker sorts earned achievements by date, newest first. The **Background** button in the studio switches between **Default** and **Silvermoon**. Choose **Custom image path** in the Photo Studio settings to use another image installed under the addon's `Media` folder. Bundled Silvermoon background artwork is 2048 × 1024 so the game can load it as an addon texture. The **Take screenshot** button temporarily expands the studio to fill the screen, hides its controls, and calls WoW's screenshot API, then restores the normal window. The image is saved alongside normal game screenshots under `World of Warcraft/_retail_/Screenshots` by default (for this installation: `H:\Program Files (x86)\World of Warcraft\_retail_\Screenshots`). WoW supports addon texture files such as PNG, TGA, and BLP; the addon cannot browse arbitrary folders or import files at runtime. Enabling Photo Studio initializes it without opening its window on login or reload; open it with `/eutgt photo` or add **TCG Toolbox: Studio Photo** as a **Broker Plugin** block in EllesmereUI DataBars. The module is disabled by default and needs in-game validation, including window resizing, model movement and orientation, animation pause, background selection, achievement layout, and screenshot output.
+An earned achievement is shown in a card at the bottom center with its icon, name, description, points, and earned date when available; the card is 25% smaller than before and sits above the separate row of studio controls. The achievement picker sorts earned achievements by date, newest first. The **Background** button in the studio switches between **Default**, **Silvermoon**, and **Orgrimmar**. Choose **Custom image path** in the Photo Studio settings to use another image installed under the addon's `Media` folder. Bundled backgrounds are addon textures; Silvermoon is 2048 × 1024 and Orgrimmar is 1920 × 1080. The **Take screenshot** button temporarily expands the studio to fill the screen, hides its controls, and calls WoW's screenshot API, then restores the normal window. The image is saved alongside normal game screenshots under `World of Warcraft/_retail_/Screenshots` by default (for this installation: `H:\Program Files (x86)\World of Warcraft\_retail_\Screenshots`). WoW supports addon texture files such as PNG, TGA, and BLP; the addon cannot browse arbitrary folders or import files at runtime. Enabling Photo Studio initializes it without opening its window on login or reload; open it with `/eutgt photo` or add **TCG Toolbox: Studio Photo** as a **Broker Plugin** block in EllesmereUI DataBars.
+
+### Naughty feet
+
+Naughty feet is intended for WoW players with a foot fetish who want to keep a view of Xal’atath’s feet on screen while they play. The model appears when enabled and remains visible until hidden.
+
+![Naughty feet showing Xal’atath’s feet model in a persistent on-screen scene.](Docs/Screenshots/naughty-feet.png)
+
+Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene anchored at the top of the screen. It creates and shows the scene only when opened, then loads model file ID `5159886` and animation `1138` in the same order as the working macro. The EllesmereUI settings page has persistent controls for model scale (0.25–5) and camera-relative horizontal, vertical, and depth offsets (−10 to 10); **Reset model** restores the macro's default scale and position and refreshes the sliders immediately. Toggle it with `/eutgt naughtyfeet` or the button on its EllesmereUI settings page. The module can also be disabled from the Toolbox's General page.
 
 ## Architecture
 
@@ -106,7 +114,7 @@ An earned achievement is shown in a card at the bottom center with its icon, nam
 
 Each module stores its own settings under `EUTGTDB.modules`. Module startup and shutdown errors are caught and reported independently so one broken optional module cannot prevent the others from loading. The addon works without EllesmereUI. When EllesmereUI is installed, the Toolbox registers its settings section at login using the Plugin API; widget access is deferred until the options page is built. EllesmereUI's original files are never modified.
 
-In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, Warmode, Collection Tracker, and Photo Studio settings. Use `/eutgt options` or the direct `/eutgtui` command to retry registration and open the Toolbox settings; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API. Health Pourcent, Warmode, and Collection Tracker also register as movable elements in EllesmereUI Unlock Mode when their windows are enabled and their position is unlocked; moving them there saves their positions in the Toolbox settings.
+In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of the sidebar, like TustUI. It registers at login when the plugin API is available, or when EllesmereUI's on-demand options addon loads, and retries when the player enters the world. Its pages separate the general module switches from Health Pourcent, Advanced World Map, Warmode, Collection Tracker, Photo Studio, and Naughty feet settings. Each feature page includes a localized, line-by-line table of its chat commands and actions. Use `/eutgt options` or the direct `/eutgtui` command to retry registration and open the Toolbox settings; the addon reports in chat if EllesmereUI rejects or does not provide the plugin API. Health Pourcent, Warmode, and Collection Tracker also register as movable elements in EllesmereUI Unlock Mode when their windows are enabled and their position is unlocked; moving them there saves their positions in the Toolbox settings.
 
 ![The Toolbox settings section in EllesmereUI's options sidebar.](Docs/Screenshots/toolbox-options.png)
 
@@ -115,6 +123,7 @@ In EllesmereUI's options panel, **TheCrazyGeek Toolbox** appears near the top of
 - `/eutgt list` — lists module states.
 - `/eutgt options` — opens the Toolbox settings in EllesmereUI when its plugin API is available.
 - `/eutgt photo` — opens or hides the Photo Studio.
+- `/eutgt naughtyfeet` — shows or hides Naughty feet.
 - `/eutgtui` — directly opens the Toolbox settings in EllesmereUI.
 - `/eutgt on <ModuleName>` — enables a module.
 - `/eutgt off <ModuleName>` — disables a module.
