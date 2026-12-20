@@ -602,6 +602,7 @@ local function ApplyLayout(alerts)
     table.sort(ordered, function(a, b) return a.itemID < b.itemID end)
     local equipmentSet = GetRememberedEquipmentSet(false)
     local hasRestoreButton = settings.showRestoreSetButton ~= false
+        and (not equipmentSet or not equipmentSet.isEquipped)
     frame:Hide()
     if settings.enabled == false or (#ordered == 0 and not hasRestoreButton) then
         if restoreSetButton then restoreSetButton:Hide() end
