@@ -105,7 +105,7 @@ Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene a
 
 ### Equipment Reminder
 
-The stable version provides personal equipment reminders for the two confirmed teleport items: **Cape of Coordination** (item ID `65274`) and **Artifact Lost in Time** (`103678`). When equipped, their icons can appear in the reminder window; click an item icon to activate its item effect. The EllesmereUI page controls the module, teleport reminder category, icon size and spacing, layout, opacity, tooltip summaries, and the optional equipment-set restore icon. The restore icon can remain visible even before a default equipment set is configured; hovering it explains how to assign one. Group inspection, raid requirement checks, and announcements of missing equipment remain in the beta branch and are not available in stable.
+The stable version provides personal equipment reminders for confirmed teleport items: **Cape of Coordination** (item ID `65274`), **Signet of the Kirin Tor** (`40585`), **Pugilist's Powerful Punching Ring** (`144392`), and **Artifact Lost in Time** (`103678`). When equipped, their icons can appear in the reminder window; click an item icon to activate its item effect. The EllesmereUI page controls the module, teleport reminder category, icon size and spacing, layout, opacity, tooltip summaries, and the optional equipment-set restore icon. The restore icon can remain visible even before a default equipment set is configured; hovering it explains how to assign one. Group inspection, raid requirement checks, and announcements of missing equipment remain in the beta branch and are not available in stable.
 
 ## Architecture
 
