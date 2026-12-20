@@ -13,7 +13,7 @@ Feel free to join me on Twitch to ask questions, watch my World of Warcraft vide
 - [TikTok](https://www.tiktok.com/@thecrazygeektv)
 - [Snapchat](https://www.snapchat.com/@thecrazygeektv)
 
-## Stable release 1.1.1 candidate
+## Stable release 1.1.1
 
 This stable update includes the five established Toolbox modules, the validated **Naughty feet** feature, and a limited personal version of **Equipment Reminder**. Group inspection and group announcements remain beta-only. The addon remains independent, with optional EllesmereUI integrations.
 
