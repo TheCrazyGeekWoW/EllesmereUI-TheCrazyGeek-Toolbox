@@ -13,7 +13,9 @@ Feel free to join me on Twitch to ask questions, watch my World of Warcraft vide
 - [TikTok](https://www.tiktok.com/@thecrazygeektv)
 - [Snapchat](https://www.snapchat.com/@thecrazygeektv)
 
-## Stable release 1.1.1
+## Stable release 1.1.2
+
+Health Pourcent now centers the target's health percentage horizontally and vertically as you resize the window. Choose 0, 1 or 2 decimal places in EllesmereUI. The default is 0, and 100% always appears without decimals.
 
 This stable update includes the five established Toolbox modules, the validated **Naughty feet** feature, and a limited personal version of **Equipment Reminder**. Group inspection and group announcements remain beta-only. The addon remains independent, with optional EllesmereUI integrations.
 

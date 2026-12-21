@@ -11,6 +11,7 @@ local module = {
         lockSize = false,
         lockPosition = false,
         fontSize = 18,
+        decimalPlaces = 0,
         fontChoice = "__global",
         textColorMode = "thresholds",
         textColor = { r = 1, g = 1, b = 1 },
@@ -22,6 +23,9 @@ local module = {
 
 local frame
 local valueText
+local fullText
+local precisionCurves = {}
+local formats = { "%.1f%%", "%.2f%%" }
 local resizeGrip
 local events
 local healthColorCurve
@@ -48,6 +52,33 @@ local function GetHealthColorCurve()
     return curve
 end
 
+-- Health may be secret in combat. Use the red and green channels as
+-- complementary opacities when the displayed percentage rounds to 100.
+local function UpdatePercentage(places)
+    local percent = UnitHealthPercent("target", true, CurveConstants.ScaleTo100)
+    if not formats[places] then
+        fullText:Hide()
+        valueText:SetAlpha(1)
+        valueText:SetFormattedText("%.0f%%", percent)
+        return
+    end
+
+    local curve = precisionCurves[places]
+    if not curve then
+        curve = C_CurveUtil.CreateColorCurve()
+        curve:SetType(Enum.LuaCurveType.Step)
+        curve:AddPoint(0, CreateColor(1, 0, 0, 1))
+        curve:AddPoint(1 - 0.005 / 10 ^ places, CreateColor(0, 1, 0, 1))
+        curve:AddPoint(1, CreateColor(0, 1, 0, 1))
+        precisionCurves[places] = curve
+    end
+    local decimalAlpha, fullAlpha = UnitHealthPercent("target", true, curve):GetRGB()
+    valueText:SetFormattedText(formats[places], percent)
+    valueText:SetAlpha(decimalAlpha)
+    fullText:SetAlpha(fullAlpha)
+    fullText:Show()
+end
+
 local function UpdateDisplay()
     if not frame then
         return
@@ -59,20 +90,21 @@ local function UpdateDisplay()
     end
 
     frame:Show()
-    local curve = CurveConstants and CurveConstants.ScaleTo100
-    local percent = UnitHealthPercent("target", true, curve)
-    valueText:SetFormattedText("%.0f%%", percent)
+    local settings = ns:GetModuleSettings("HealthPourcent")
+    UpdatePercentage(settings.decimalPlaces)
 
     local colorCurve = GetHealthColorCurve()
     if colorCurve then
         local success, errorMessage = pcall(function()
             local color = UnitHealthPercent("target", true, colorCurve)
             valueText:SetTextColor(color:GetRGB())
+            fullText:SetTextColor(color:GetRGB())
         end)
         if success then
             colorErrorReported = nil
         else
             valueText:SetTextColor(1, 1, 1)
+            fullText:SetTextColor(1, 1, 1)
             if not colorErrorReported then
                 colorErrorReported = true
                 ns:Print(string.format(ns.locale.HEALTH_COLOR_FAILED, tostring(errorMessage)))
@@ -80,8 +112,9 @@ local function UpdateDisplay()
         end
     else
         valueText:SetTextColor(1, 1, 1)
+        fullText:SetTextColor(1, 1, 1)
     end
-    ns.WindowAppearance:ApplyTextColor(ns:GetModuleSettings("HealthPourcent"), { valueText }, "text")
+    ns.WindowAppearance:ApplyTextColor(settings, { valueText, fullText }, "text")
 end
 
 local function ApplyAppearance()
@@ -98,8 +131,10 @@ local function ApplyAppearance()
         local selectedFont = settings.fontChoice == "__global"
             and EllesmereUI and EllesmereUI.GetFontPath and EllesmereUI.GetFontPath()
             or settings.customFontPath or fontPath
-        valueText:SetFont(selectedFont, settings.fontSize or fontHeight,
-            settings.boldText and "THICKOUTLINE" or (fontFlags or ""))
+        for _, label in ipairs({ valueText, fullText }) do
+            label:SetFont(selectedFont, settings.fontSize or fontHeight,
+                settings.boldText and "THICKOUTLINE" or (fontFlags or ""))
+        end
     end
 
     if resizeGrip then
@@ -176,9 +211,6 @@ function module:Enable()
         frame:SetScript("OnSizeChanged", function(_, width, height)
             settings.size.width = width
             settings.size.height = height
-            if valueText then
-                valueText:SetWidth(math.max(48, width - 12))
-            end
         end)
         frame:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -189,8 +221,15 @@ function module:Enable()
         frame:SetBackdropBorderColor(0.15, 0.65, 0.95, 0.95)
 
         valueText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        valueText:SetPoint("CENTER")
-        valueText:SetWidth(math.max(48, settings.size.width - 12))
+        fullText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        for _, label in ipairs({ valueText, fullText }) do
+            label:SetAllPoints(frame)
+            label:SetJustifyH("CENTER")
+            label:SetJustifyV("MIDDLE")
+            label:SetWordWrap(false)
+        end
+        fullText:SetText("100%")
+        fullText:Hide()
         valueText:SetTextColor(1, 1, 1)
         fontPath, fontHeight, fontFlags = valueText:GetFont()
         frame:SetScript("OnEnter", function(self)
@@ -252,6 +291,12 @@ function module:SetTextSize(size)
     local settings = ns:GetModuleSettings("HealthPourcent")
     settings.fontSize = math.max(8, math.min(48, math.floor(size + 0.5)))
     ApplyAppearance()
+end
+
+function module:SetDecimalPlaces(value)
+    local settings = ns:GetModuleSettings("HealthPourcent")
+    settings.decimalPlaces = math.max(0, math.min(2, math.floor(value + 0.5)))
+    if settings.enabled then UpdateDisplay() end
 end
 
 function module:SetFontChoice(choice, fontPathValue)

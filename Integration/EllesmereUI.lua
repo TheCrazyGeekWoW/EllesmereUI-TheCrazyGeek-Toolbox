@@ -380,6 +380,12 @@ local function BuildHealthPourcent(_, parent, yOffset)
         ns.locale.HEALTH_TEXT_SIZE_TOOLTIP)
     y = y - height
 
+    _, height = W:Slider(parent, ns.locale.HEALTH_DECIMALS, y, 0, 2, 1,
+        function() return settings().decimalPlaces or health.defaults.decimalPlaces end,
+        function(value) health:SetDecimalPlaces(value) end,
+        ns.locale.HEALTH_DECIMALS_TOOLTIP)
+    y = y - height
+
     _, height = W:Toggle(parent, ns.locale.HEALTH_LOCK_SIZE, y,
         function() return settings().lockSize == true end,
         function(value) health:SetSizeLocked(value) end,
