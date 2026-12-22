@@ -13,9 +13,9 @@ Feel free to join me on Twitch to ask questions, watch my World of Warcraft vide
 - [TikTok](https://www.tiktok.com/@thecrazygeektv)
 - [Snapchat](https://www.snapchat.com/@thecrazygeektv)
 
-## Stable release 1.1.2
+## Stable release 1.2.0
 
-Health Pourcent now centers the target's health percentage horizontally and vertically as you resize the window. Choose 0, 1 or 2 decimal places in EllesmereUI. The default is 0, and 100% always appears without decimals.
+Collection Tracker now displays your current Mythic+ rating in its window and as an individual EllesmereUI DataBars source, with an accompanying keystone icon. This stable release also includes the previous Health Pourcent updates: centered text while resizing, configurable 0, 1 or 2 decimal places, and no decimals at 100%.
 
 This stable update includes the five established Toolbox modules, the validated **Naughty feet** feature, and a limited personal version of **Equipment Reminder**. Group inspection and group announcements remain beta-only. The addon remains independent, with optional EllesmereUI integrations.
 
