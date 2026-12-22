@@ -580,6 +580,7 @@ local function BuildCollectionTracker(_, parent, yOffset)
         { "showAchievements", ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS },
         { "showTitles", ns.locale.COLLECTION_TRACKER_TITLES },
         { "showExaltedReputations", ns.locale.COLLECTION_TRACKER_EXALTED_REPUTATIONS },
+        { "showMythicPlusRating", ns.locale.COLLECTION_TRACKER_MYTHIC_PLUS_RATING },
     }) do
         local settingName, label = option[1], option[2]
         _, height = W:Toggle(parent, label, y,

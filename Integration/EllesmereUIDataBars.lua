@@ -71,6 +71,7 @@ local function InitializeDataBarsIntegration()
             { key = "Pets", name = "TCG Toolbox: Pets", icon = "Interface\\Icons\\INV_Pet_BattlePetTraining" },
             { key = "Titles", name = "TCG Toolbox: Titles", icon = "Interface\\Icons\\INV_Misc_Note_06" },
             { key = "ExaltedReputations", name = "TCG Toolbox: Exalted Reputations", icon = "Interface\\Icons\\Achievement_Reputation_08" },
+            { key = "MythicPlusRating", name = "TCG Toolbox: Mythic+ Rating", icon = "Interface\\Icons\\Achievement_Dungeon_Keystone" },
         }
         local categoryDataObjects = {}
         for _, source in ipairs(categorySources) do
@@ -79,7 +80,10 @@ local function InitializeDataBarsIntegration()
                 categoryDataObject = LDB:NewDataObject(source.name, {
                     type = "data source",
                     label = source.key == "Mounts" and ns.locale.COLLECTION_TRACKER_MOUNTS
-                        or ns.locale.COLLECTION_TRACKER_PETS,
+                        or source.key == "Pets" and ns.locale.COLLECTION_TRACKER_PETS
+                        or source.key == "Titles" and ns.locale.COLLECTION_TRACKER_TITLES
+                        or source.key == "ExaltedReputations" and ns.locale.COLLECTION_TRACKER_EXALTED_REPUTATIONS
+                        or ns.locale.COLLECTION_TRACKER_MYTHIC_PLUS_RATING,
                     text = "...",
                     icon = source.icon,
                 })

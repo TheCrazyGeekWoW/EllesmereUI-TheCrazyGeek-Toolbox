@@ -15,6 +15,7 @@ local module = {
         showAchievements = true,
         showTitles = true,
         showExaltedReputations = true,
+        showMythicPlusRating = true,
         lockPosition = false,
         fontSize = 14,
         fontChoice = "__global",
@@ -45,6 +46,7 @@ local COLLECTION_CATEGORIES = {
     { key = "Achievements", setting = "showAchievements", label = ns.locale.COLLECTION_TRACKER_ACHIEVEMENTS },
     { key = "Titles", setting = "showTitles", label = ns.locale.COLLECTION_TRACKER_TITLES, usesMaximum = true },
     { key = "ExaltedReputations", setting = "showExaltedReputations", label = ns.locale.COLLECTION_TRACKER_EXALTED_REPUTATIONS, usesMaximum = true },
+    { key = "MythicPlusRating", setting = "showMythicPlusRating", label = ns.locale.COLLECTION_TRACKER_MYTHIC_PLUS_RATING },
 }
 local CATEGORY_BY_KEY = {}
 for _, category in ipairs(COLLECTION_CATEGORIES) do
@@ -148,6 +150,17 @@ local function GetAchievementScore()
         return nil
     end
     return score
+end
+
+local function GetMythicPlusRating()
+    if not (C_ChallengeMode and type(C_ChallengeMode.GetOverallDungeonScore) == "function") then
+        return nil
+    end
+    local success, rating = pcall(C_ChallengeMode.GetOverallDungeonScore)
+    if not success or type(rating) ~= "number" then
+        return nil
+    end
+    return rating
 end
 
 local function GetTitleCount()
@@ -268,6 +281,7 @@ local function UpdateCounts()
     local petCollected, petTotal = GetPetCounts()
     local toyCollected, toyTotal = GetToyCounts()
     local achievementScore = GetAchievementScore()
+    local mythicPlusRating = GetMythicPlusRating()
     local titleCount, titleTotal = GetTitleCount()
     local exaltedReputationCount, exaltedReputationTotal = GetExaltedReputationCount()
     currentCounts = {
@@ -275,6 +289,7 @@ local function UpdateCounts()
         Pets = { collected = petCollected, total = petTotal },
         Toys = { collected = toyCollected, total = toyTotal },
         Achievements = { collected = achievementScore },
+        MythicPlusRating = { collected = mythicPlusRating },
         Titles = { collected = titleCount, total = titleTotal },
         ExaltedReputations = { collected = exaltedReputationCount, total = exaltedReputationTotal },
     }
@@ -485,6 +500,9 @@ function module:Enable()
         "KNOWN_TITLES_UPDATE",
         "UPDATE_FACTION",
         "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
+        "CHALLENGE_MODE_COMPLETED",
+        "CHALLENGE_MODE_COMPLETED_REWARDS",
+        "MYTHIC_PLUS_NEW_WEEKLY_RECORD",
     }) do
         pcall(events.RegisterEvent, events, event)
     end
