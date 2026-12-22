@@ -71,7 +71,7 @@ local function InitializeDataBarsIntegration()
             { key = "Pets", name = "TCG Toolbox: Pets", icon = "Interface\\Icons\\INV_Pet_BattlePetTraining" },
             { key = "Titles", name = "TCG Toolbox: Titles", icon = "Interface\\Icons\\INV_Misc_Note_06" },
             { key = "ExaltedReputations", name = "TCG Toolbox: Exalted Reputations", icon = "Interface\\Icons\\Achievement_Reputation_08" },
-            { key = "MythicPlusRating", name = "TCG Toolbox: Mythic+ Rating", icon = "Interface\\Icons\\Achievement_Dungeon_Keystone" },
+            { key = "MythicPlusRating", name = "TCG Toolbox: Mythic+ Rating", icon = "Interface\\Icons\\inv_relics_hourglass" },
         }
         local categoryDataObjects = {}
         for _, source in ipairs(categorySources) do
