@@ -1053,7 +1053,30 @@ function module:RefreshGroupCheck(itemID)
         ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
         return false
     end
-    BeginGroupScan(instanceID, true, nil, nil, required)
+    local lastInspectionAt = itemID and lastGroupInspectionAtByItem[itemID]
+    if not itemID then
+        local allItemsPreviouslyInspected = true
+        for requiredItemID in pairs(required) do
+            local inspectedAt = lastGroupInspectionAtByItem[requiredItemID]
+            if not inspectedAt then
+                allItemsPreviouslyInspected = false
+                break
+            end
+            lastInspectionAt = lastInspectionAt and math.min(lastInspectionAt, inspectedAt) or inspectedAt
+        end
+        if not allItemsPreviouslyInspected then lastInspectionAt = nil end
+    end
+    local newInspectableUnits
+    local recentInspection = lastInspectionAt and (GetTime() - lastInspectionAt) < 60
+    if recentInspection then
+        newInspectableUnits = GetNewInspectableGroupUnits(required)
+        if #newInspectableUnits == 0 then
+            ns:Print(ns.locale.ER_GROUP_CACHED_RESULTS)
+            module.Refresh()
+            return true
+        end
+    end
+    BeginGroupScan(instanceID, true, newInspectableUnits, recentInspection == true, required)
     ns:Print(ns.locale.ER_GROUP_SCAN_STARTED)
     return true
 end
