@@ -49,7 +49,9 @@ local currentEncounterID
 local scanGeneration = 0
 local scanInProgress = false
 local autoGroupScanTicker
+local autoRangeCheckTicker
 local AUTO_GROUP_SCAN_INTERVAL = 30
+local AUTO_RANGE_CHECK_INTERVAL = 5
 local lastGroupInspectionAtByItem = {}
 local lastAnnouncedMissing
 local lastInspectionInstance
@@ -961,12 +963,34 @@ local function BeginFullGroupScanForEquippedItems(instanceID)
     if next(required) then BeginGroupScan(instanceID, false, nil, nil, required) end
 end
 
-local function BeginIncompleteGroupScan(instanceID)
+local function BeginUncheckedInRangeGroupScan(instanceID)
     if scanInProgress or not Settings().groupCheck or not IsInGroup() or InCombatLockdown() then return end
     local required = RequiredItemsEquippedByPlayer(instanceID)
     if not next(required) then return end
-    local units = GetNewInspectableGroupUnits(required)
+    local units = {}
+    for _, unit in ipairs(UnitTokens()) do
+        if unit ~= "player" then
+            local guid = UnitGUID(unit)
+            local needsInspection = false
+            if guid then
+                for itemID in pairs(required) do
+                    local state = inspectStates[itemID] and inspectStates[itemID][guid]
+                    if state ~= "equipped" and state ~= "missing" then
+                        needsInspection = true
+                        break
+                    end
+                end
+            end
+            if needsInspection and CanInspectGroupUnit(unit, guid) then
+                units[#units + 1] = { unit = unit }
+            end
+        end
+    end
     if #units > 0 then BeginGroupScan(instanceID, false, units, true, required) end
+end
+
+local function BeginIncompleteGroupScan(instanceID)
+    BeginUncheckedInRangeGroupScan(instanceID)
 end
 
 local function EnsureFrame()
@@ -1261,10 +1285,14 @@ function module:Enable()
             end
         end)
     end)
-    if autoGroupScanTicker then autoGroupScanTicker:Cancel() end
     if C_Timer and C_Timer.NewTicker then
+        if autoGroupScanTicker then autoGroupScanTicker:Cancel() end
         autoGroupScanTicker = C_Timer.NewTicker(AUTO_GROUP_SCAN_INTERVAL, function()
             if Settings().enabled ~= false then BeginFullGroupScanForEquippedItems(GetInstanceID()) end
+        end)
+        if autoRangeCheckTicker then autoRangeCheckTicker:Cancel() end
+        autoRangeCheckTicker = C_Timer.NewTicker(AUTO_RANGE_CHECK_INTERVAL, function()
+            if Settings().enabled ~= false then BeginUncheckedInRangeGroupScan(GetInstanceID()) end
         end)
     end
     module.Refresh()
@@ -1275,6 +1303,7 @@ end
 function module:Disable()
     if eventFrame then eventFrame:UnregisterAllEvents() end
     if autoGroupScanTicker then autoGroupScanTicker:Cancel(); autoGroupScanTicker = nil end
+    if autoRangeCheckTicker then autoRangeCheckTicker:Cancel(); autoRangeCheckTicker = nil end
     if frame then frame:Hide() end
     scanGeneration = scanGeneration + 1
     scanInProgress = false
