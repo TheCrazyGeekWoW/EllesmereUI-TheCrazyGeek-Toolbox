@@ -866,17 +866,21 @@ local function RunInspectQueue(generation, instanceID)
         for itemID in pairs(activeInspectionItems) do
             local rule = RAID_REQUIREMENTS[itemID]
             local stateOK, equipped = pcall(function()
-                if not rule then return false end
+                if not rule then return nil end
                 -- Inspected item links can be unavailable even when Blizzard has
                 -- already supplied the item ID for the equipped slot.
                 local inspectedItemID = GetInventoryItemID(unit, rule.slot)
                 if inspectedItemID then return inspectedItemID == itemID end
                 local itemLink = GetInventoryItemLink(unit, rule.slot)
                 local linkedItemID = itemLink and tonumber(itemLink:match("item:(%d+)"))
-                return linkedItemID == itemID
+                if linkedItemID then return linkedItemID == itemID end
+                -- No ID and no link can mean the inspect data did not arrive;
+                -- do not report that player as missing the item.
+                return nil
             end)
             if inspectStates[itemID] then
-                inspectStates[itemID][guid] = stateOK and (equipped and "equipped" or "missing") or "unknown"
+                inspectStates[itemID][guid] = stateOK and equipped ~= nil
+                    and (equipped and "equipped" or "missing") or "unknown"
             end
         end
         if ClearInspectPlayer then pcall(ClearInspectPlayer) end
