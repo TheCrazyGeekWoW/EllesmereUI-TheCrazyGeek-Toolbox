@@ -47,6 +47,9 @@ local inspectListener
 local inspectRequestToken = 0
 local currentEncounterID
 local scanGeneration = 0
+local scanInProgress = false
+local autoGroupScanTicker
+local AUTO_GROUP_SCAN_INTERVAL = 60
 local lastGroupInspectionAtByItem = {}
 local lastAnnouncedMissing
 local lastInspectionInstance
@@ -366,11 +369,11 @@ local function AllRequiredItems()
     return required
 end
 
-local function HasResolvedInspection(guid, requiredItems)
+local function HasConfirmedAllItemsEquipped(guid, requiredItems)
     if not guid then return false end
     for itemID in pairs(requiredItems) do
         local state = inspectStates[itemID] and inspectStates[itemID][guid]
-        if state ~= "equipped" and state ~= "missing" then return false end
+        if state ~= "equipped" then return false end
     end
     return true
 end
@@ -380,7 +383,7 @@ local function GetNewInspectableGroupUnits(requiredItems)
     for _, unit in ipairs(UnitTokens()) do
         if unit ~= "player" then
             local guid = UnitGUID(unit)
-            if not HasResolvedInspection(guid, requiredItems) and CanInspectGroupUnit(unit, guid) then
+            if not HasConfirmedAllItemsEquipped(guid, requiredItems) and CanInspectGroupUnit(unit, guid) then
                 units[#units + 1] = { unit = unit }
             end
         end
@@ -794,6 +797,7 @@ local function AnnounceContext(instanceID, encounterID)
 end
 
 local function FinishInspection(instanceID)
+    scanInProgress = false
     local inspectionTime = GetTime()
     for itemID in pairs(activeInspectionItems) do
         lastGroupInspectionAtByItem[itemID] = inspectionTime
@@ -911,6 +915,7 @@ local function BeginGroupScan(instanceID, forceManual, targetUnits, preserveStat
     if (not forceManual and not Settings().groupCheck) or not IsInGroup() or not next(required) then return end
 
     scanGeneration = scanGeneration + 1
+    scanInProgress = true
     inspectRequestToken = inspectRequestToken + 1
     local generation = scanGeneration
     pendingManualGroupScan = forceManual == true
@@ -940,6 +945,14 @@ local function BeginGroupScan(instanceID, forceManual, targetUnits, preserveStat
         end
     end
     RunInspectQueue(generation, instanceID)
+end
+
+local function BeginIncompleteGroupScan(instanceID)
+    if scanInProgress or not Settings().groupCheck or not IsInGroup() or InCombatLockdown() then return end
+    local required = RequiredItemsInInstance(instanceID)
+    if not next(required) then return end
+    local units = GetNewInspectableGroupUnits(required)
+    if #units > 0 then BeginGroupScan(instanceID, false, units, true, required) end
 end
 
 local function EnsureFrame()
@@ -1036,6 +1049,10 @@ function module:RefreshGroupCheck(itemID)
         ns:Print(ns.locale.ER_GROUP_NOT_AVAILABLE)
         return false
     end
+    if scanInProgress then
+        ns:Print(ns.locale.ER_GROUP_SCAN_IN_PROGRESS)
+        return false
+    end
     local instanceID = GetInstanceID()
     local required
     if itemID then
@@ -1053,30 +1070,13 @@ function module:RefreshGroupCheck(itemID)
         ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
         return false
     end
-    local lastInspectionAt = itemID and lastGroupInspectionAtByItem[itemID]
-    if not itemID then
-        local allItemsPreviouslyInspected = true
-        for requiredItemID in pairs(required) do
-            local inspectedAt = lastGroupInspectionAtByItem[requiredItemID]
-            if not inspectedAt then
-                allItemsPreviouslyInspected = false
-                break
-            end
-            lastInspectionAt = lastInspectionAt and math.min(lastInspectionAt, inspectedAt) or inspectedAt
-        end
-        if not allItemsPreviouslyInspected then lastInspectionAt = nil end
+    local playersToCheck = GetNewInspectableGroupUnits(required)
+    if #playersToCheck == 0 then
+        ns:Print(ns.locale.ER_GROUP_CACHED_RESULTS)
+        module.Refresh()
+        return true
     end
-    local newInspectableUnits
-    local recentInspection = lastInspectionAt and (GetTime() - lastInspectionAt) < 60
-    if recentInspection then
-        newInspectableUnits = GetNewInspectableGroupUnits(required)
-        if #newInspectableUnits == 0 then
-            ns:Print(ns.locale.ER_GROUP_CACHED_RESULTS)
-            module.Refresh()
-            return true
-        end
-    end
-    BeginGroupScan(instanceID, true, newInspectableUnits, recentInspection == true, required)
+    BeginGroupScan(instanceID, true, playersToCheck, true, required)
     ns:Print(ns.locale.ER_GROUP_SCAN_STARTED)
     return true
 end
@@ -1089,6 +1089,7 @@ function module:SetGroupCheck(enabled)
         BeginGroupScan(GetInstanceID())
     else
         scanGeneration = scanGeneration + 1
+        scanInProgress = false
         pendingInspects = {}
         pendingManualGroupScan = false
         pendingManualAnnouncement = false
@@ -1134,14 +1135,43 @@ end
 
 function module:SetCategoryEnabled(category, enabled)
     Settings().enabledCategories[category] = not not enabled
-    BeginGroupScan(GetInstanceID())
+    BeginIncompleteGroupScan(GetInstanceID())
     module.Refresh()
 end
 
 function module:SetItemEnabled(itemID, enabled)
     Settings().itemEnabled[tostring(itemID)] = enabled
-    BeginGroupScan(GetInstanceID())
+    BeginIncompleteGroupScan(GetInstanceID())
     module.Refresh()
+end
+
+local function RefreshManuallyInspectedUnit(inspectedGUID)
+    if not inspectedGUID or not IsInGroup() then return end
+    local inspectedUnit
+    for _, unit in ipairs(UnitTokens()) do
+        if unit ~= "player" and UnitGUID(unit) == inspectedGUID then
+            inspectedUnit = unit
+            break
+        end
+    end
+    if not inspectedUnit then return end
+
+    local required = RequiredItemsInInstance(GetInstanceID())
+    local updated = false
+    for itemID, rule in pairs(required) do
+        local stateOK, equipped = pcall(function()
+            local inspectedItemID = GetInventoryItemID(inspectedUnit, rule.slot)
+            if inspectedItemID then return inspectedItemID == itemID end
+            local itemLink = GetInventoryItemLink(inspectedUnit, rule.slot)
+            local linkedItemID = itemLink and tonumber(itemLink:match("item:(%d+)"))
+            if linkedItemID then return linkedItemID == itemID end
+        end)
+        inspectStates[itemID] = inspectStates[itemID] or {}
+        inspectStates[itemID][inspectedGUID] = stateOK and equipped ~= nil
+            and (equipped and "equipped" or "missing") or "unknown"
+        updated = true
+    end
+    if updated then module.Refresh() end
 end
 
 function module:Enable()
@@ -1167,11 +1197,13 @@ function module:Enable()
     eventFrame:UnregisterAllEvents()
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_REGEN_ENABLED",
         "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE", "ENCOUNTER_START", "ENCOUNTER_END", "GET_ITEM_INFO_RECEIVED",
-        "EQUIPMENT_SETS_CHANGED", "EQUIPMENT_SWAP_FINISHED" }) do
+        "EQUIPMENT_SETS_CHANGED", "EQUIPMENT_SWAP_FINISHED", "INSPECT_READY" }) do
         eventFrame:RegisterEvent(event)
     end
     eventFrame:SetScript("OnEvent", function(_, event, ...)
-        if event == "GET_ITEM_INFO_RECEIVED" then
+        if event == "INSPECT_READY" then
+            RefreshManuallyInspectedUnit(...)
+        elseif event == "GET_ITEM_INFO_RECEIVED" then
             local itemID, success = ...
             requestedItemData[itemID] = nil
             if pendingCustomItems[itemID] then
@@ -1196,13 +1228,22 @@ function module:Enable()
             module.Refresh()
                 if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" or event == "ZONE_CHANGED_NEW_AREA"
                 or event == "GROUP_ROSTER_UPDATE" or event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then
-                BeginGroupScan(GetInstanceID())
+                BeginIncompleteGroupScan(GetInstanceID())
             end
             if (event == "ENCOUNTER_START" or event == "ENCOUNTER_END" or event == "PLAYER_REGEN_ENABLED") and lastCombatEncounter then
                 AnnounceContext(lastCombatEncounter.instanceID, lastCombatEncounter.encounterID)
             end
         end)
     end)
+    if autoGroupScanTicker then autoGroupScanTicker:Cancel() end
+    if C_Timer and C_Timer.NewTicker then
+        autoGroupScanTicker = C_Timer.NewTicker(AUTO_GROUP_SCAN_INTERVAL, function()
+            if not scanInProgress and Settings().enabled ~= false and Settings().groupCheck
+                and IsInGroup() and not InCombatLockdown() then
+                BeginGroupScan(GetInstanceID())
+            end
+        end)
+    end
     module.Refresh()
     BeginGroupScan(GetInstanceID())
     if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("EquipmentReminder") end
@@ -1210,8 +1251,10 @@ end
 
 function module:Disable()
     if eventFrame then eventFrame:UnregisterAllEvents() end
+    if autoGroupScanTicker then autoGroupScanTicker:Cancel(); autoGroupScanTicker = nil end
     if frame then frame:Hide() end
     scanGeneration = scanGeneration + 1
+    scanInProgress = false
     if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("EquipmentReminder") end
 end
 
