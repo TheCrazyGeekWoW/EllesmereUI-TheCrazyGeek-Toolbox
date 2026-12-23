@@ -49,7 +49,7 @@ local currentEncounterID
 local scanGeneration = 0
 local scanInProgress = false
 local autoGroupScanTicker
-local AUTO_GROUP_SCAN_INTERVAL = 60
+local AUTO_GROUP_SCAN_INTERVAL = 30
 local lastGroupInspectionAtByItem = {}
 local lastAnnouncedMissing
 local lastInspectionInstance
@@ -947,9 +947,23 @@ local function BeginGroupScan(instanceID, forceManual, targetUnits, preserveStat
     RunInspectQueue(generation, instanceID)
 end
 
+local function RequiredItemsEquippedByPlayer(instanceID)
+    local equipped = {}
+    for itemID, rule in pairs(RequiredItemsInInstance(instanceID)) do
+        if GetInventoryItemID("player", rule.slot) == itemID then equipped[itemID] = rule end
+    end
+    return equipped
+end
+
+local function BeginFullGroupScanForEquippedItems(instanceID)
+    if scanInProgress or not Settings().groupCheck or not IsInGroup() or InCombatLockdown() then return end
+    local required = RequiredItemsEquippedByPlayer(instanceID)
+    if next(required) then BeginGroupScan(instanceID, false, nil, nil, required) end
+end
+
 local function BeginIncompleteGroupScan(instanceID)
     if scanInProgress or not Settings().groupCheck or not IsInGroup() or InCombatLockdown() then return end
-    local required = RequiredItemsInInstance(instanceID)
+    local required = RequiredItemsEquippedByPlayer(instanceID)
     if not next(required) then return end
     local units = GetNewInspectableGroupUnits(required)
     if #units > 0 then BeginGroupScan(instanceID, false, units, true, required) end
@@ -1201,6 +1215,7 @@ function module:Enable()
         eventFrame:RegisterEvent(event)
     end
     eventFrame:SetScript("OnEvent", function(_, event, ...)
+        local changedSlot = event == "PLAYER_EQUIPMENT_CHANGED" and select(1, ...)
         if event == "INSPECT_READY" then
             RefreshManuallyInspectedUnit(...)
         elseif event == "GET_ITEM_INFO_RECEIVED" then
@@ -1226,6 +1241,14 @@ function module:Enable()
         C_Timer.After(event == "PLAYER_EQUIPMENT_CHANGED" and 0.1 or 1, function()
             GetRememberedEquipmentSet(event == "PLAYER_SPECIALIZATION_CHANGED")
             module.Refresh()
+            if event == "PLAYER_EQUIPMENT_CHANGED" then
+                for itemID, rule in pairs(RequiredItemsInInstance(GetInstanceID())) do
+                    if rule.slot == changedSlot and GetInventoryItemID("player", rule.slot) == itemID then
+                        BeginFullGroupScanForEquippedItems(GetInstanceID())
+                        break
+                    end
+                end
+            end
                 if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" or event == "ZONE_CHANGED_NEW_AREA"
                 or event == "GROUP_ROSTER_UPDATE" or event == "ENCOUNTER_START" or event == "ENCOUNTER_END" then
                 BeginIncompleteGroupScan(GetInstanceID())
@@ -1238,14 +1261,11 @@ function module:Enable()
     if autoGroupScanTicker then autoGroupScanTicker:Cancel() end
     if C_Timer and C_Timer.NewTicker then
         autoGroupScanTicker = C_Timer.NewTicker(AUTO_GROUP_SCAN_INTERVAL, function()
-            if not scanInProgress and Settings().enabled ~= false and Settings().groupCheck
-                and IsInGroup() and not InCombatLockdown() then
-                BeginGroupScan(GetInstanceID())
-            end
+            if Settings().enabled ~= false then BeginFullGroupScanForEquippedItems(GetInstanceID()) end
         end)
     end
     module.Refresh()
-    BeginGroupScan(GetInstanceID())
+    BeginFullGroupScanForEquippedItems(GetInstanceID())
     if ns.RefreshToolboxUnlockElement then ns.RefreshToolboxUnlockElement("EquipmentReminder") end
 end
 
