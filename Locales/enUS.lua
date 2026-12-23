@@ -101,6 +101,7 @@ ns.locale = {
     ER_STATUS_MISSING = "Confirmed missing",
     ER_STATUS_UNKNOWN = "Could not verify",
     ER_INSPECTION_PENDING = "Group inspection is incomplete. Unknown results are not treated as missing.",
+    ER_GROUP_EQUIPPED_LIST = "Group members confirmed equipped:",
     ER_GROUP_MISSING_LIST = "Group members confirmed missing this item:",
     ER_NO_CONFIRMED_MISSING_MEMBERS = "No confirmed missing group members.",
     ER_GROUP_UNVERIFIED_LIST = "Not checked:",

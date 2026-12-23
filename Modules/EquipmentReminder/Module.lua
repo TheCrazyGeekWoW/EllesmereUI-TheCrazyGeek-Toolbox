@@ -438,7 +438,7 @@ local function CreateIcon(index)
             and GROUP_INSPECTION_ENABLED
             and IsInGroup()
             and CategoryForItem(self.itemID) then
-            local missing, unknown = {}, {}
+            local equipped, missing, unknown = {}, {}, {}
             for _, unit in ipairs(UnitTokens()) do
                 local guid = UnitGUID(unit)
                 local status = unit == "player" and (self.alert.selfMissing and "missing" or "equipped")
@@ -447,9 +447,15 @@ local function CreateIcon(index)
                 name = realm and realm ~= "" and (name .. "-" .. realm) or (name or unit)
                 if status == "missing" then
                     missing[#missing + 1] = name
+                elseif status == "equipped" then
+                    equipped[#equipped + 1] = name
                 elseif status == "unknown" then
                     unknown[#unknown + 1] = name
                 end
+            end
+            if #equipped > 0 then
+                GameTooltip:AddLine(ns.locale.ER_GROUP_EQUIPPED_LIST, 0.3, 1, 0.35, true)
+                for _, name in ipairs(equipped) do GameTooltip:AddLine(name, 0.3, 1, 0.35, true) end
             end
             if #missing > 0 then
                 GameTooltip:AddLine(ns.locale.ER_GROUP_MISSING_LIST, 1, 0.3, 0.25, true)
