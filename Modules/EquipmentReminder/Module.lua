@@ -538,7 +538,7 @@ local function CreateGroupActionButton(itemID, action)
     button:SetScript("OnClick", function(self, mouseButton)
         if mouseButton ~= "LeftButton" or IsShiftKeyDown() then return end
         if action == "refresh" then
-            module:RefreshGroupCheck()
+            module:RefreshGroupCheck(self.itemID)
         else
             module:AnnounceItem(self.itemID)
         end
@@ -1018,7 +1018,7 @@ function module:AnnounceItem(itemID)
     return true
 end
 
-function module:RefreshGroupCheck()
+function module:RefreshGroupCheck(itemID)
     if not GROUP_INSPECTION_ENABLED then return false end
     if InCombatLockdown() then
         ns:Print(ns.locale.ER_GROUP_SCAN_COMBAT)
@@ -1029,7 +1029,18 @@ function module:RefreshGroupCheck()
         return false
     end
     local instanceID = GetInstanceID()
-    local required = RequiredItemsInInstance(instanceID)
+    local required
+    if itemID then
+        local itemRule = RAID_REQUIREMENTS[itemID]
+        if itemRule and CategoryForItem(itemID) then
+            required = { [itemID] = itemRule }
+        else
+            ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
+            return false
+        end
+    else
+        required = RequiredItemsInInstance(instanceID)
+    end
     if not next(required) then
         ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
         return false
