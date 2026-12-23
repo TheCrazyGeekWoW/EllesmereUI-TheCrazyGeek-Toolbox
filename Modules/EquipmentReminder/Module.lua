@@ -1,7 +1,7 @@
 local _, ns = ...
 
--- Group inspection and group announcements remain beta-only.
-local GROUP_INSPECTION_ENABLED = false
+-- Group inspection is enabled for supported raid equipment; announcements stay opt-in.
+local GROUP_INSPECTION_ENABLED = true
 
 local CATEGORY_ORDER = {
     "TELEPORT", "PERSONAL_EQUIPMENT",
@@ -18,7 +18,7 @@ local module = {
         alpha = 1,
         showTooltips = true,
         showRestoreSetButton = true,
-        groupCheck = false,
+        groupCheck = true,
         automaticAnnouncements = false,
         announceInstance = true,
         announceRaid = true,
@@ -1022,8 +1022,41 @@ function module:RefreshGroupCheck()
         ns:Print(ns.locale.ER_GROUP_NOT_AVAILABLE)
         return false
     end
-    BeginGroupScan(GetInstanceID(), true)
+    local instanceID = GetInstanceID()
+    local required = RequiredItemsInInstance(instanceID)
+    if not next(required) then
+        ns:Print(ns.locale.ER_NO_RAID_REQUIREMENT)
+        return false
+    end
+    BeginGroupScan(instanceID, true, nil, nil, required)
     ns:Print(ns.locale.ER_GROUP_SCAN_STARTED)
+    return true
+end
+
+function module:SetGroupCheck(enabled)
+    local settings = Settings()
+    settings.groupCheck = not not enabled
+    settings.groupCheckInitialized = true
+    if settings.groupCheck then
+        BeginGroupScan(GetInstanceID())
+    else
+        scanGeneration = scanGeneration + 1
+        pendingInspects = {}
+        pendingManualGroupScan = false
+        pendingManualAnnouncement = false
+        if inspectListener then inspectListener:UnregisterAllEvents() end
+    end
+    module.Refresh()
+end
+
+function module:SetAnnouncementSetting(settingName, enabled)
+    if settingName ~= "automaticAnnouncements" and settingName ~= "announceInstance"
+        and settingName ~= "announceRaid" and settingName ~= "announceRaidWarning" then
+        return false
+    end
+    local settings = Settings()
+    settings[settingName] = not not enabled
+    settings.groupSettingsInitialized = true
     return true
 end
 
@@ -1065,11 +1098,16 @@ end
 
 function module:Enable()
     local settings = Settings()
-    settings.groupCheck = false
-    settings.automaticAnnouncements = false
-    settings.announceInstance = false
-    settings.announceRaid = false
-    settings.announceRaidWarning = false
+    if settings.groupSettingsInitialized ~= true then
+        -- Group checks were forced off in the stable build. Migrate those saved
+        -- false values once so the newly enabled feature works immediately.
+        settings.groupCheck = true
+        settings.automaticAnnouncements = false
+        settings.announceInstance = true
+        settings.announceRaid = true
+        settings.announceRaidWarning = false
+        settings.groupSettingsInitialized = true
+    end
     if type(settings.enabledCategories) ~= "table" then settings.enabledCategories = {} end
     for category, enabled in pairs(module.defaults.enabledCategories) do
         if settings.enabledCategories[category] == nil then settings.enabledCategories[category] = enabled end

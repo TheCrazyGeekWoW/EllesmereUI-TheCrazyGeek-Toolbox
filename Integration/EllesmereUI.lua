@@ -345,12 +345,44 @@ local function BuildEquipmentReminder(_, parent, yOffset)
         function() return settings().alpha or 1 end,
         function(value) settings().alpha = value; reminder.Refresh() end)
     y = y - height
+
+    _, height = W:SectionHeader(parent, ns.locale.ER_GROUP_SETTINGS, y)
+    y = y - height
+    _, height = W:Toggle(parent, ns.locale.ER_GROUP_CHECK, y,
+        function() return settings().groupCheck == true end,
+        function(value) reminder:SetGroupCheck(value) end,
+        ns.locale.ER_GROUP_CHECK_TOOLTIP)
+    y = y - height
+    _, height = W:Toggle(parent, ns.locale.ER_AUTO_ANNOUNCE, y,
+        function() return settings().automaticAnnouncements == true end,
+        function(value) reminder:SetAnnouncementSetting("automaticAnnouncements", value) end)
+    y = y - height
+    for _, option in ipairs({
+        { "announceInstance", ns.locale.ER_ANNOUNCE_INSTANCE },
+        { "announceRaid", ns.locale.ER_ANNOUNCE_RAID },
+        { "announceRaidWarning", ns.locale.ER_ANNOUNCE_WARNING },
+    }) do
+        local settingName, label = option[1], option[2]
+        _, height = W:Toggle(parent, label, y,
+            function() return settings()[settingName] == true end,
+            function(value) reminder:SetAnnouncementSetting(settingName, value) end)
+        y = y - height
+    end
+    _, height = W:Button(parent, ns.locale.ER_REFRESH_GROUP, y, function()
+        reminder:RefreshGroupCheck()
+    end)
+    y = y - height
+    _, height = W:Button(parent, ns.locale.ER_ANNOUNCE_NOW, y, function()
+        reminder:AnnounceNow()
+    end)
+    y = y - height
+
     local hint = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     hint:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 4)
     hint:SetWidth(math.max(420, parent:GetWidth() - 24))
     hint:SetJustifyH("LEFT")
-    hint:SetText(ns.locale.ER_STABLE_SCOPE_HINT)
-    y = y - 34
+    hint:SetText(ns.locale.ER_GROUP_SCAN_SCOPE_HINT)
+    y = y - 42
     return math.abs(AddChatCommandHelp(parent, y, "EquipmentReminder"))
 end
 

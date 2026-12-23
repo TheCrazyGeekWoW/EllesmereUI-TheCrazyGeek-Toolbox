@@ -17,18 +17,18 @@ Feel free to join me on Twitch to ask questions, watch my World of Warcraft vide
 
 Collection Tracker now displays your current Mythic+ rating in its window and as an individual EllesmereUI DataBars source, with an accompanying keystone icon. This stable release also includes the previous Health Pourcent updates: centered text while resizing, configurable 0, 1 or 2 decimal places, and no decimals at 100%.
 
-This stable update includes the five established Toolbox modules, the validated **Naughty feet** feature, and a limited personal version of **Equipment Reminder**. Group inspection and group announcements remain beta-only. The addon remains independent, with optional EllesmereUI integrations.
+This stable update includes the five established Toolbox modules, the validated **Naughty feet** feature, and **Equipment Reminder** personal reminders with optional raid group inspection and announcements. Automatic group announcements are off by default. The addon remains independent, with optional EllesmereUI integrations.
 
 ## Official roadmap
 
-The stable release includes the five established modules below. Naughty feet is included in stable. Equipment Reminder's personal reminders are included; its group inspection and announcements remain beta-only:
+The stable release includes the five established modules below. Naughty feet and Equipment Reminder are included in stable; Equipment Reminder can inspect supported raid equipment and announce confirmed missing items:
 
 1. **Health Pourcent** — initial priority.
 2. **Advanced World Map** — adaptation of ElvUI's corresponding feature for EllesmereUI.
 3. **War Mode Status** — display and interaction with War Mode state.
 4. **Collection Tracker** — counters for collected mounts, pets, toys, titles, and exalted reputations, plus achievement score and current Mythic+ rating.
 5. **Photo Studio** — a character photo studio with a mount or pet, or without a companion, with optional information and achievement displays.
-6. **Equipment Reminder** — personal reminders for confirmed utility items. Group equipment checks and raid announcements remain beta-only.
+6. **Equipment Reminder** — personal reminders for confirmed utility items, with optional group checks and raid announcements for supported equipment.
 7. **Naughty feet** — a persistent on-screen 3D display of Xal’atath’s feet, with controls for model size and position.
 
 ## Module status
@@ -40,7 +40,7 @@ The stable release includes the five established modules below. Naughty feet is 
 | War Mode Status | Implemented and validated in game | Yes |
 | Collection Tracker | Implemented and validated in game | Yes |
 | Photo Studio | Implemented and validated in game | No |
-| Equipment Reminder | Implemented (personal reminders; group checks remain beta-only) | No |
+| Equipment Reminder | Implemented; group checks and announcements are configurable | No |
 | Naughty feet | Implemented and validated in game | Yes |
 
 ### Health Pourcent
@@ -109,7 +109,7 @@ Displays the Retail `ModelScene` from the supplied macro in a 512 × 512 scene a
 
 ![Equipment Reminder displaying tracked equipment icons in game.](Docs/Screenshots/equipment%20reminder.png)
 
-The stable version provides personal equipment reminders for confirmed teleport items: **Cape of Coordination** (item ID `65274`), **Signet of the Kirin Tor** (`40585`), **Pugilist's Powerful Punching Ring** (`144392`), and **Artifact Lost in Time** (`103678`). When equipped, their icons can appear in the reminder window; click an item icon to activate its item effect. The **Reshii Wraps** (`235499`) also appears as a personal equipment reminder without a teleport action. In stable, hovering these icons shows personal item information only; group inspection statuses are not displayed because group inspection is beta-only. The EllesmereUI page controls the module, teleport and personal equipment categories, icon size and spacing, layout, opacity, tooltip summaries, and the optional equipment-set restore icon. The restore icon is hidden automatically while the remembered equipment set is active, and stays visible when another set is equipped or no default is configured. Hovering it explains how to assign a set. Group inspection, raid requirement checks, and announcements of missing equipment remain in the beta branch and are not available in stable.
+The stable version provides personal equipment reminders for confirmed teleport items: **Cape of Coordination** (item ID `65274`), **Signet of the Kirin Tor** (`40585`), **Pugilist's Powerful Punching Ring** (`144392`), and **Artifact Lost in Time** (`103678`). When equipped, their icons can appear in the reminder window; click an item icon to activate its item effect. The **Reshii Wraps** (`235499`) also appears as a personal reminder and is inspected on nearby group members in Manaforge Omega. Group inspection is enabled by default, runs outside combat, and can be disabled in the **Group Equipment Check** section of the EllesmereUI settings. Raid roster inspection can take time; players who remain unverified may be out of inspect range or unavailable to Blizzard's inspection API. Use **Refresh group** to inspect again. Automatic announcements are disabled by default; manual and automatic announcement channels can be configured in the same section. The EllesmereUI page also controls the personal equipment categories, icon size and spacing, layout, opacity, tooltip summaries, and optional equipment-set restore icon. The restore icon is hidden automatically while the remembered equipment set is active, and stays visible when another set is equipped or no default is configured. Hovering it explains how to assign a set.
 
 ## Architecture
 
