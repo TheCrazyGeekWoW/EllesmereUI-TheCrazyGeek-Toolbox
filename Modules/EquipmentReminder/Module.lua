@@ -878,9 +878,9 @@ local function RunInspectQueue(generation, instanceID)
                 local itemLink = GetInventoryItemLink(unit, rule.slot)
                 local linkedItemID = itemLink and tonumber(itemLink:match("item:(%d+)"))
                 if linkedItemID then return linkedItemID == itemID end
-                -- No ID and no link can mean the inspect data did not arrive;
-                -- do not report that player as missing the item.
-                return nil
+                -- INSPECT_READY confirms the inspected equipment has arrived;
+                -- an empty slot is a verified missing item.
+                return false
             end)
             if inspectStates[itemID] then
                 inspectStates[itemID][guid] = stateOK and equipped ~= nil
@@ -1179,6 +1179,9 @@ local function RefreshManuallyInspectedUnit(inspectedGUID)
             local itemLink = GetInventoryItemLink(inspectedUnit, rule.slot)
             local linkedItemID = itemLink and tonumber(itemLink:match("item:(%d+)"))
             if linkedItemID then return linkedItemID == itemID end
+            -- This event is only handled after INSPECT_READY, so an empty slot
+            -- can be reported as a confirmed missing item.
+            return false
         end)
         inspectStates[itemID] = inspectStates[itemID] or {}
         inspectStates[itemID][inspectedGUID] = stateOK and equipped ~= nil
