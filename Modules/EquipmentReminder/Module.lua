@@ -435,6 +435,7 @@ local function CreateIcon(index)
         if self.alert and self.alert.kind == "fishingPole" then
             GameTooltip:AddLine(ns.locale.ER_FISHING_POLE_REMINDER, 1, 0.82, 0, true)
         elseif self.alert and self.itemID and RAID_REQUIREMENTS[self.itemID]
+            and GROUP_INSPECTION_ENABLED
             and IsInGroup()
             and CategoryForItem(self.itemID) then
             local missing, unknown = {}, {}
